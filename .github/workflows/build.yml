@@ -164,6 +164,28 @@ jobs:
           tail -n 60 /tmp/serial.log || true
           test "${ok:-0}" = 1
           curl -fsS http://127.0.0.1:8080/ | grep -q CoinNodeOS
+      - name: Funktionstest in QEMU
+        run: |
+          set -x
+          C="-sS -c /tmp/jar -b /tmp/jar -H X-CNOS:1 -H Content-Type:application/json"
+          curl -f $C -X POST http://127.0.0.1:8080/api/auth/setup -d '{"password":"testtest123"}'
+          # Systempartition muss beim ersten Start auf die 16-GB-Platte gewachsen sein
+          for i in $(seq 1 24); do
+            T=$(curl -f $C http://127.0.0.1:8080/api/system | jq '.disks[0].total')
+            [ "$T" -gt 12000000000 ] && break; sleep 5
+          done
+          curl -f $C http://127.0.0.1:8080/api/system | jq '{model, memory, disks, network}'
+          test "$T" -gt 12000000000
+          # Docker läuft (Liste der Apps braucht docker compose) und Stores laden aus dem Internet
+          curl -f $C http://127.0.0.1:8080/api/apps
+          JOB=$(curl -f $C -X POST http://127.0.0.1:8080/api/stores/refresh | jq -r .id)
+          for i in $(seq 1 36); do
+            S=$(curl -f $C http://127.0.0.1:8080/api/jobs/$JOB | jq -r .state); [ "$S" != running ] && break; sleep 5
+          done
+          curl -f $C http://127.0.0.1:8080/api/jobs/$JOB | jq .
+          test "$S" = done
+          N=$(curl -f $C http://127.0.0.1:8080/api/catalog | jq length); echo "Apps im Store: $N"; test "$N" -gt 0
+          curl -f $C http://127.0.0.1:8080/api/tailscale | jq .
       - uses: actions/upload-artifact@v4
         with:
           name: image-pc
