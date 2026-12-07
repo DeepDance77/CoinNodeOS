@@ -117,6 +117,9 @@ jobs:
           files: |
             ${{ env.IMG }}
             ${{ env.IMG }}.sha256
+          name: CoinNodeOS ${{ github.ref_name }}
+          prerelease: true
+          body_path: docs/release-notes.md
 
   pc:
     name: Image PC
@@ -164,3 +167,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: out/*
+          name: CoinNodeOS ${{ github.ref_name }}
+          prerelease: true
+          body_path: docs/release-notes.md
