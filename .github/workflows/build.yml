@@ -51,6 +51,11 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+      - name: Platz schaffen
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          df -h /
       - uses: actions/download-artifact@v4
         with:
           name: payload
@@ -73,7 +78,8 @@ jobs:
           keyboard-layout: German
           compression: xz
           compression-level: 6
-          increase-runner-disk-size: true
+          increase-runner-disk-size: false
+          enable-cloud-init: 0
       - name: Prüfsumme
         run: |
           cp "${{ steps.build.outputs.image-path }}" .

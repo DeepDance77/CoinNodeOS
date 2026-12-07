@@ -1,0 +1,40 @@
+CoinNodeOS – Lizenz / License
+
+Copyright (c) 2026 DeepDance77. Alle Rechte vorbehalten. All rights reserved.
+
+DEUTSCH
+
+1. Erlaubt ist nur: die offiziellen, unter https://github.com/DeepDance77/CoinNodeOS/releases veröffentlichten
+   Images von CoinNodeOS herunterzuladen und auf eigenen Geräten für eigene Zwecke zu benutzen.
+
+2. Nicht erlaubt ist ohne vorherige schriftliche Zustimmung von DeepDance77 insbesondere:
+   a) den Quelltext, die Oberfläche, das Design, das CoinNodeOS-Symbol oder den Namen „CoinNodeOS“ ganz oder
+      teilweise zu kopieren, zu verändern oder in eigene Werke zu übernehmen;
+   b) CoinNodeOS oder Teile davon nachzubauen, eigene Images daraus zu erstellen oder weiterzugeben;
+   c) die Images oder den Quelltext zu verbreiten, zu verkaufen, zu vermieten oder als Dienst anzubieten.
+
+3. Dass der Quelltext öffentlich einsehbar ist, räumt keine Rechte ein, die über Punkt 1 hinausgehen.
+
+4. Bestandteile von Dritten (unter anderem Debian, Raspberry Pi OS, der Linux-Kernel, Docker, Tailscale und die
+   verwendeten Bibliotheken) unterliegen ihren eigenen Lizenzen. Diese Lizenz schränkt Rechte daran nicht ein.
+
+5. CoinNodeOS wird ohne jede Gewährleistung bereitgestellt. Die Nutzung erfolgt auf eigene Gefahr, soweit das
+   Gesetz das zulässt.
+
+ENGLISH
+
+1. You may only download the official CoinNodeOS images published at
+   https://github.com/DeepDance77/CoinNodeOS/releases and use them on your own devices for your own purposes.
+
+2. Without prior written permission from DeepDance77 you may not, in particular:
+   a) copy, modify or incorporate the source code, user interface, design, the CoinNodeOS logo or the name
+      "CoinNodeOS", in whole or in part;
+   b) rebuild CoinNodeOS or parts of it, build your own images from it, or pass it on;
+   c) distribute, sell, rent or offer the images or the source code as a service.
+
+3. The source code being publicly visible grants no rights beyond section 1.
+
+4. Third-party components (including Debian, Raspberry Pi OS, the Linux kernel, Docker, Tailscale and the
+   libraries used) are subject to their own licenses. This license does not restrict rights to them.
+
+5. CoinNodeOS is provided without any warranty. Use it at your own risk, to the extent permitted by law.

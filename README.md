@@ -82,6 +82,10 @@ COINNODEOS_ROOT=/tmp/cnos COINNODEOS_WEB=$PWD/frontend/dist STORE_SRC=/pfad/zu/e
 
 Images entstehen in GitHub Actions bei einem Tag `v*` (Version in `VERSION` muss passen) oder per „Run workflow“.
 
+## Lizenz
+
+Alle Rechte vorbehalten. Du darfst die offiziellen Images herunterladen und auf deinen eigenen Geräten benutzen. Kopieren, Verändern, Nachbauen und Weitergeben sind ohne Zustimmung nicht erlaubt. Details in [LICENSE](LICENSE). Bestandteile von Dritten (Debian, Linux, Docker, Tailscale usw.) stehen unter ihren eigenen Lizenzen.
+
 ## Getestet und nicht getestet
 
 - **Getestet:** Backend mit simuliertem Docker (Login, Stores, Installation, Status, Port-Konflikte, Eingabeprüfung), Oberfläche im Browser mit simuliertem Backend.
