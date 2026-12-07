@@ -1,0 +1,14 @@
+#!/bin/bash
+# Schreibt die GRUB-Konfiguration für den neuesten Kernel. Ein Gerätename wird nicht gebraucht: GRUB sucht die Partition per Label.
+set -e
+KVER="$(ls -1 /boot/vmlinuz-* | sed 's#.*/vmlinuz-##' | sort -V | tail -1)"
+mkdir -p /boot/grub
+cat > /boot/grub/grub.cfg <<CFG
+set timeout=3
+set default=0
+search --no-floppy --label coinnodeos --set=root
+menuentry "CoinNodeOS" {
+  linux /boot/vmlinuz-$KVER root=LABEL=coinnodeos ro quiet
+  initrd /boot/initrd.img-$KVER
+}
+CFG

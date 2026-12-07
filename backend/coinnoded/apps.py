@@ -1,0 +1,241 @@
+"""Installierte Apps: anlegen, starten, stoppen, entfernen, Status.
+
+Jede App läuft als eigenes Docker-Compose-Projekt mit dem Namen der App-ID. Den Umbrel-Dienst `app_proxy`
+entfernt CoinNodeOS aus der Compose-Datei: Er ist dort nur ein Platzhalter für den Umbrel-Proxy. Das Dashboard
+einer App öffnet CoinNodeOS direkt über <IP>:<Port>.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import socket
+import time
+from pathlib import Path
+
+import yaml
+
+from . import config, stores
+from .run import run
+
+COMPOSE_FILE = "docker-compose.yml"
+
+
+class AppError(Exception):
+    pass
+
+
+def _check_id(app_id: str) -> None:
+    if not stores.ID_RE.match(app_id):
+        raise AppError("Ungültige App-ID.")
+
+
+def app_path(app_id: str) -> Path:
+    _check_id(app_id)
+    return config.apps_dir() / app_id
+
+
+def data_path(app_id: str) -> Path:
+    _check_id(app_id)
+    return config.app_data_dir() / app_id
+
+
+def compose_env(app_id: str) -> dict:
+    host = socket.gethostname()
+    env = dict(os.environ)
+    env.update({
+        "APP_ID": app_id,
+        "APP_DATA_DIR": str(data_path(app_id)),
+        "DEVICE_HOSTNAME": host,
+        "DEVICE_DOMAIN_NAME": f"{host}.local",
+    })
+    return env
+
+
+def compose_cmd(app_id: str, *args: str) -> list[str]:
+    p = app_path(app_id)
+    return ["docker", "compose", "--project-name", app_id, "--project-directory", str(p), "-f", str(p / COMPOSE_FILE), *args]
+
+
+def _compose(app_id: str, *args: str, timeout: float = 1800, log=print) -> None:
+    r = run(compose_cmd(app_id, *args), timeout=timeout, env=compose_env(app_id))
+    log(r.out)
+    log(r.err)
+    if not r.ok:
+        raise AppError(f"docker compose {' '.join(args)} ist fehlgeschlagen: {(r.err or r.out).strip()[-400:]}")
+
+
+def prepare_compose(src: Path) -> str:
+    """Liest die Compose-Datei des Stores und entfernt den Dienst app_proxy samt Verweisen darauf."""
+    data = yaml.safe_load(src.read_text(encoding="utf-8"))
+    services = data.get("services") or {}
+    services.pop("app_proxy", None)
+    for svc in services.values():
+        dep = (svc or {}).get("depends_on")
+        if isinstance(dep, list) and "app_proxy" in dep:
+            dep.remove("app_proxy")
+        elif isinstance(dep, dict):
+            dep.pop("app_proxy", None)
+    data.pop("version", None)
+    return yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+
+
+def port_conflicts(app_id: str, ports: list[int]) -> list[str]:
+    out = []
+    for other in installed():
+        if other["id"] == app_id:
+            continue
+        clash = sorted(set(ports) & set(other.get("ports", [])))
+        if clash:
+            out.append(f"{other['name']} nutzt schon Port {', '.join(map(str, clash))}")
+    return out
+
+
+def install(app_id: str, log=print) -> None:
+    """Installiert oder aktualisiert eine App aus dem Store. Die Daten der App bleiben dabei erhalten."""
+    src = stores.find_app(app_id)
+    if not src:
+        raise AppError("Die App ist in keinem eingetragenen Store.")
+    info = stores.read_app(src, src.parent.name)
+    conflicts = port_conflicts(app_id, info["ports"])
+    if conflicts:
+        raise AppError("Port belegt: " + "; ".join(conflicts) + ". Stoppe oder entferne die andere App zuerst.")
+    dest = app_path(app_id)
+    staging = dest.with_name(dest.name + ".new")
+    shutil.rmtree(staging, ignore_errors=True)
+    staging.mkdir(parents=True)
+    for name in ("umbrel-app.yml", "icon.svg"):
+        if (src / name).exists():
+            shutil.copy2(src / name, staging / name)
+    (staging / COMPOSE_FILE).write_text(prepare_compose(src / COMPOSE_FILE), encoding="utf-8")
+    data_path(app_id).mkdir(parents=True, exist_ok=True)
+    if dest.exists():
+        shutil.rmtree(dest)
+    staging.rename(dest)
+    log(f"{info['name']} {info['version']}: lade Programme herunter, das kann einige Minuten dauern")
+    _compose(app_id, "pull", log=log)
+    log("Starte die App")
+    _compose(app_id, "up", "-d", "--remove-orphans", log=log)
+
+    def rec(d):
+        d["installed"][app_id] = {"store": info["store"], "version": info["version"], "name": info["name"],
+                                  "port": info["port"], "ports": info["ports"], "installed_at": int(time.time())}
+    config.update(rec)
+    log("Fertig")
+
+
+def uninstall(app_id: str, remove_data: bool, log=print) -> None:
+    if app_id not in config.load()["installed"]:
+        raise AppError("Die App ist nicht installiert.")
+    if (app_path(app_id) / COMPOSE_FILE).exists():
+        _compose(app_id, "down", "--remove-orphans", timeout=600, log=log)
+    shutil.rmtree(app_path(app_id), ignore_errors=True)
+    if remove_data:
+        log("Lösche die Daten der App")
+        shutil.rmtree(data_path(app_id), ignore_errors=True)
+    config.update(lambda d: d["installed"].pop(app_id, None))
+    log("Entfernt")
+
+
+def start(app_id: str, log=print) -> None:
+    _require(app_id)
+    _compose(app_id, "up", "-d", log=log)
+
+
+def stop(app_id: str, log=print) -> None:
+    _require(app_id)
+    _compose(app_id, "stop", timeout=600, log=log)
+
+
+def restart(app_id: str, log=print) -> None:
+    _require(app_id)
+    _compose(app_id, "restart", timeout=600, log=log)
+
+
+def _require(app_id: str) -> None:
+    if app_id not in config.load()["installed"]:
+        raise AppError("Die App ist nicht installiert.")
+
+
+def logs(app_id: str, lines: int = 200) -> str:
+    _require(app_id)
+    r = run(compose_cmd(app_id, "logs", "--no-color", "--tail", str(max(1, min(lines, 2000)))), timeout=30, env=compose_env(app_id))
+    return (r.out + r.err)[-200_000:]
+
+
+def parse_ps(text: str) -> list[dict]:
+    """`docker compose ps --format json` liefert je nach Version eine Liste oder eine Zeile pro Container."""
+    text = text.strip()
+    if not text:
+        return []
+    try:
+        data = json.loads(text)
+        return data if isinstance(data, list) else [data]
+    except ValueError:
+        return [json.loads(line) for line in text.splitlines() if line.strip().startswith("{")]
+
+
+def status(app_id: str) -> str:
+    r = run(compose_cmd(app_id, "ps", "-a", "--format", "json"), timeout=20, env=compose_env(app_id))
+    if not r.ok:
+        return "unknown"
+    containers = [c for c in parse_ps(r.out) if c.get("Service") != "init"]
+    if not containers:
+        return "stopped"
+    states = {str(c.get("State", "")).lower() for c in containers}
+    if states == {"running"}:
+        health = {str(c.get("Health", "")).lower() for c in containers}
+        return "starting" if "starting" in health else "running"
+    if "restarting" in states:
+        return "restarting"
+    if "running" in states:
+        return "partial"
+    return "stopped"
+
+
+MEM_RE = re.compile(r"^\s*([\d.]+)\s*([KMGT]?i?B)")
+UNITS = {"B": 1, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12, "KIB": 1024, "MIB": 1024**2, "GIB": 1024**3, "TIB": 1024**4}
+
+
+def parse_mem(text: str) -> int | None:
+    m = MEM_RE.match(text or "")
+    if not m:
+        return None
+    return int(float(m.group(1)) * UNITS.get(m.group(2).upper(), 1))
+
+
+def container_usage() -> dict[str, dict]:
+    """CPU und RAM je Container-Name. Auf dem Pi braucht das die Speicher-Cgroup (setzt CoinNodeOS ab Werk)."""
+    r = run(["docker", "stats", "--no-stream", "--format", "{{json .}}"], timeout=30)
+    out = {}
+    if not r.ok:
+        return out
+    for line in r.out.splitlines():
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        mem = parse_mem(str(row.get("MemUsage", "")).split("/")[0])
+        try:
+            cpu = float(str(row.get("CPUPerc", "0")).rstrip("%"))
+        except ValueError:
+            cpu = 0.0
+        out[row.get("Name", "")] = {"mem": mem, "cpu": cpu}
+    return out
+
+
+def installed(with_status: bool = False) -> list[dict]:
+    data = config.load()["installed"]
+    usage = container_usage() if with_status else {}
+    out = []
+    for app_id, rec in sorted(data.items()):
+        item = {"id": app_id, **rec, "has_icon": (config.apps_dir() / app_id / "icon.svg").exists()}
+        if with_status:
+            item["status"] = status(app_id)
+            mine = [v for k, v in usage.items() if k.startswith(f"{app_id}-")]
+            mems = [v["mem"] for v in mine if v["mem"] is not None]
+            item["mem"] = sum(mems) if mems else None
+            item["cpu"] = round(sum(v["cpu"] for v in mine), 1) if mine else None
+        out.append(item)
+    return out

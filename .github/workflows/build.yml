@@ -1,0 +1,124 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "Images bauen (Pi und PC)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  payload:
+    name: Tests und Oberfläche
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Backend-Tests
+        run: |
+          pip install -r backend/requirements.txt pytest httpx
+          cd backend && python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Oberfläche bauen
+        run: cd frontend && npm ci && npm run build
+      - name: Versionsnummer prüfen
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}"
+      - name: Payload zusammenstellen
+        run: scripts/make-payload.sh build/payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: payload
+          path: build/payload
+          retention-days: 7
+
+  pi:
+    name: Image Raspberry Pi
+    needs: payload
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.images)
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: payload
+          path: image/pi-stage/00-coinnodeos/files/payload
+      - name: Image bauen
+        id: build
+        uses: usimd/pi-gen-action@v1
+        with:
+          image-name: coinnodeos-${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}-pi
+          release: trixie
+          stage-list: stage0 stage1 stage2 ./image/pi-stage
+          hostname: coinnodeos
+          username: coinnode
+          password: coinnode
+          enable-ssh: 1
+          disable-first-boot-user-rename: 1
+          locale: de_DE.UTF-8
+          timezone: Europe/Berlin
+          keyboard-keymap: de
+          keyboard-layout: German
+          compression: xz
+          compression-level: 6
+          increase-runner-disk-size: true
+      - name: Prüfsumme
+        run: |
+          cp "${{ steps.build.outputs.image-path }}" .
+          f="$(basename "${{ steps.build.outputs.image-path }}")"
+          sha256sum "$f" > "$f.sha256"
+          echo "IMG=$f" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-pi
+          path: |
+            ${{ env.IMG }}
+            ${{ env.IMG }}.sha256
+          retention-days: 7
+          compression-level: 0
+      - name: An Release anhängen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ env.IMG }}
+            ${{ env.IMG }}.sha256
+
+  pc:
+    name: Image PC
+    needs: payload
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.images)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: payload
+          path: build/payload
+      - name: Image bauen
+        run: |
+          docker run --rm --privileged -v "$PWD:/w" -w /w debian:trixie bash image/pc/build-pc.sh build/payload out
+          sudo chown -R "$(id -u):$(id -g)" out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-pc
+          path: out/*
+          retention-days: 7
+          compression-level: 0
+      - name: An Release anhängen
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*

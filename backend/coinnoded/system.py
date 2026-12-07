@@ -1,0 +1,245 @@
+"""Auslastung des Geräts: CPU, RAM, Temperatur, Drosselung, Speicher, Netzwerk.
+
+Liest direkt aus /proc und /sys. Auf dem Raspberry Pi kommen Drosselung und Spannung von `vcgencmd`.
+Ein Hintergrund-Thread misst CPU und Netzwerk alle 2 Sekunden, damit eine Abfrage sofort antworten kann.
+"""
+from __future__ import annotations
+
+import json
+import os
+import socket
+import threading
+import time
+from pathlib import Path
+
+from . import config
+from .run import run
+
+PROC = Path(os.environ.get("COINNODEOS_PROC", "/proc"))
+SYS = Path(os.environ.get("COINNODEOS_SYS", "/sys"))
+
+# Bits von `vcgencmd get_throttled` (Raspberry-Pi-Dokumentation)
+THROTTLE_BITS = {
+    0: "Unterspannung jetzt",
+    1: "Takt begrenzt jetzt",
+    2: "gedrosselt jetzt",
+    3: "Temperaturgrenze jetzt",
+    16: "Unterspannung seit dem Start",
+    17: "Takt begrenzt seit dem Start",
+    18: "gedrosselt seit dem Start",
+    19: "Temperaturgrenze seit dem Start",
+}
+
+
+def _read(path: Path) -> str | None:
+    try:
+        return path.read_text()
+    except OSError:
+        return None
+
+
+def parse_cpu_times(stat_text: str) -> dict[str, tuple[int, int]]:
+    """Gibt je CPU (cpu, cpu0, …) das Paar (aktiv, gesamt) zurück."""
+    out = {}
+    for line in stat_text.splitlines():
+        if not line.startswith("cpu"):
+            continue
+        parts = line.split()
+        vals = [int(v) for v in parts[1:]]
+        idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+        total = sum(vals[:8])
+        out[parts[0]] = (total - idle, total)
+    return out
+
+
+def parse_meminfo(text: str) -> dict:
+    kv = {}
+    for line in text.splitlines():
+        key, _, rest = line.partition(":")
+        num = rest.strip().split(" ")[0]
+        if num.isdigit():
+            kv[key] = int(num) * 1024
+    total = kv.get("MemTotal", 0)
+    avail = kv.get("MemAvailable", 0)
+    return {"total": total, "available": avail, "used": total - avail,
+            "swap_total": kv.get("SwapTotal", 0), "swap_used": kv.get("SwapTotal", 0) - kv.get("SwapFree", 0)}
+
+
+def parse_net_dev(text: str) -> dict[str, tuple[int, int]]:
+    out = {}
+    for line in text.splitlines()[2:]:
+        name, _, rest = line.partition(":")
+        name = name.strip()
+        if not name or name == "lo" or name.startswith(("veth", "docker", "br-")):
+            continue
+        f = rest.split()
+        out[name] = (int(f[0]), int(f[8]))
+    return out
+
+
+def parse_throttled(text: str) -> dict:
+    """`throttled=0x50005` → Wert und Klartext."""
+    raw = text.strip().split("=")[-1]
+    try:
+        val = int(raw, 16)
+    except ValueError:
+        return {"raw": None, "flags": []}
+    return {"raw": hex(val), "now": bool(val & 0xF), "flags": [t for b, t in THROTTLE_BITS.items() if val & (1 << b)]}
+
+
+class Sampler:
+    def __init__(self, interval: float = 2.0):
+        self.interval = interval
+        self.cpu: dict[str, float] = {}
+        self.net = {"rx_bps": 0.0, "tx_bps": 0.0}
+        self._prev_cpu = None
+        self._prev_net = None
+        self._prev_t = None
+        self._thread = None
+
+    def sample(self) -> None:
+        now = time.monotonic()
+        stat = _read(PROC / "stat")
+        if stat:
+            cur = parse_cpu_times(stat)
+            if self._prev_cpu:
+                res = {}
+                for k, (a, t) in cur.items():
+                    pa, pt = self._prev_cpu.get(k, (a, t))
+                    dt = t - pt
+                    res[k] = round(100.0 * (a - pa) / dt, 1) if dt > 0 else 0.0
+                self.cpu = res
+            self._prev_cpu = cur
+        dev = _read(PROC / "net/dev")
+        if dev:
+            cur_n = parse_net_dev(dev)
+            rx = sum(v[0] for v in cur_n.values())
+            tx = sum(v[1] for v in cur_n.values())
+            if self._prev_net and self._prev_t:
+                dt = now - self._prev_t
+                if dt > 0:
+                    self.net = {"rx_bps": max(0.0, (rx - self._prev_net[0]) / dt), "tx_bps": max(0.0, (tx - self._prev_net[1]) / dt)}
+            self._prev_net = (rx, tx)
+        self._prev_t = now
+
+    def start(self) -> None:
+        if self._thread:
+            return
+
+        def loop():
+            while True:
+                try:
+                    self.sample()
+                except Exception:  # Messfehler dürfen den Dienst nie stoppen
+                    pass
+                time.sleep(self.interval)
+
+        self._thread = threading.Thread(target=loop, name="sampler", daemon=True)
+        self._thread.start()
+
+
+SAMPLER = Sampler()
+
+
+def temperature() -> float | None:
+    best = None
+    for zone in sorted((SYS / "class/thermal").glob("thermal_zone*")):
+        t = _read(zone / "temp")
+        if t and t.strip().lstrip("-").isdigit():
+            c = int(t) / 1000
+            best = c if best is None else max(best, c)
+    return round(best, 1) if best is not None else None
+
+
+def fan_percent() -> int | None:
+    for p in (SYS / "class/hwmon").glob("hwmon*/pwm1"):
+        v = _read(p)
+        if v and v.strip().isdigit():
+            return round(int(v) * 100 / 255)
+    return None
+
+
+def model() -> str:
+    m = _read(PROC / "device-tree/model")
+    if m:
+        return m.strip("\x00\n ")
+    for f in ("product_name", "board_name"):
+        v = _read(SYS / f"class/dmi/id/{f}")
+        if v and v.strip():
+            return v.strip()
+    return "PC"
+
+
+def is_raspberry_pi() -> bool:
+    return "raspberry pi" in model().lower()
+
+
+def disk(path: Path) -> dict | None:
+    try:
+        st = os.statvfs(path)
+    except OSError:
+        return None
+    total = st.f_blocks * st.f_frsize
+    free = st.f_bavail * st.f_frsize
+    return {"path": str(path), "total": total, "used": total - free, "free": free}
+
+
+def disks() -> list[dict]:
+    """Systemlaufwerk und Datenordner, ohne doppelte Einträge, wenn beide auf demselben Laufwerk liegen."""
+    seen, out = set(), []
+    for p in (Path("/"), config.root()):
+        try:
+            dev = os.stat(p).st_dev
+        except OSError:
+            continue
+        if dev in seen:
+            continue
+        seen.add(dev)
+        d = disk(p)
+        if d:
+            out.append(d)
+    return out
+
+
+def ip_addresses() -> list[str]:
+    r = run(["ip", "-j", "-4", "addr", "show", "scope", "global"], timeout=5)
+    if not r.ok:
+        return []
+    try:
+        data = json.loads(r.out)
+    except ValueError:
+        return []
+    out = []
+    for iface in data:
+        name = iface.get("ifname", "")
+        if name.startswith(("docker", "br-", "veth")):
+            continue
+        for a in iface.get("addr_info", []):
+            out.append(a.get("local"))
+    return [a for a in out if a]
+
+
+def snapshot() -> dict:
+    mem = parse_meminfo(_read(PROC / "meminfo") or "")
+    up = _read(PROC / "uptime")
+    load = _read(PROC / "loadavg")
+    throttled = None
+    if is_raspberry_pi():
+        r = run(["vcgencmd", "get_throttled"], timeout=5)
+        if r.ok:
+            throttled = parse_throttled(r.out)
+    cpu = SAMPLER.cpu
+    cores = [v for k, v in sorted(cpu.items()) if k != "cpu"]
+    return {
+        "hostname": socket.gethostname(),
+        "model": model(),
+        "uptime_s": int(float(up.split()[0])) if up else None,
+        "load": [float(x) for x in load.split()[:3]] if load else None,
+        "cpu": {"total": cpu.get("cpu"), "cores": cores, "count": os.cpu_count()},
+        "memory": mem,
+        "temperature_c": temperature(),
+        "fan_percent": fan_percent(),
+        "throttled": throttled,
+        "disks": disks(),
+        "network": {**SAMPLER.net, "ips": ip_addresses()},
+    }

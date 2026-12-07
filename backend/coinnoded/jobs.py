@@ -1,0 +1,70 @@
+"""Lange Aufgaben (App installieren, Store laden) laufen im Hintergrund. Die Oberfläche fragt den Stand ab."""
+from __future__ import annotations
+
+import threading
+import time
+import uuid
+
+_jobs: dict[str, dict] = {}
+_busy: set[str] = set()
+_lock = threading.Lock()
+MAX_JOBS = 50
+
+
+class Busy(Exception):
+    pass
+
+
+def start(kind: str, target: str, fn) -> dict:
+    """fn(log) erledigt die Arbeit; log(text) hängt eine Zeile an. Pro Ziel läuft nur eine Aufgabe."""
+    with _lock:
+        if target in _busy:
+            raise Busy(f"Für {target} läuft schon eine Aufgabe.")
+        _busy.add(target)
+        job = {"id": uuid.uuid4().hex[:12], "kind": kind, "target": target, "state": "running",
+               "log": [], "error": None, "started": time.time(), "finished": None}
+        _jobs[job["id"]] = job
+        if len(_jobs) > MAX_JOBS:
+            for old in sorted(_jobs.values(), key=lambda j: j["started"])[: len(_jobs) - MAX_JOBS]:
+                if old["state"] != "running":
+                    _jobs.pop(old["id"], None)
+
+    def log(text: str) -> None:
+        with _lock:
+            job["log"].extend(line for line in text.splitlines() if line.strip())
+            del job["log"][:-200]
+
+    def runner():
+        try:
+            fn(log)
+            state, err = "done", None
+        except Exception as e:  # Fehler landen im Auftrag, nicht im Dienst
+            state, err = "failed", str(e)
+        with _lock:
+            job["state"], job["error"], job["finished"] = state, err, time.time()
+            _busy.discard(target)
+
+    threading.Thread(target=runner, name=f"job-{job['id']}", daemon=True).start()
+    return dict(job)
+
+
+def get(job_id: str) -> dict | None:
+    with _lock:
+        j = _jobs.get(job_id)
+        return {**j, "log": list(j["log"])} if j else None
+
+
+def active() -> list[dict]:
+    with _lock:
+        return [{**j, "log": list(j["log"][-5:])} for j in _jobs.values() if j["state"] == "running"]
+
+
+def wait(job_id: str, timeout: float = 10) -> dict | None:
+    """Nur für Tests."""
+    end = time.time() + timeout
+    while time.time() < end:
+        j = get(job_id)
+        if j and j["state"] != "running":
+            return j
+        time.sleep(0.02)
+    return get(job_id)

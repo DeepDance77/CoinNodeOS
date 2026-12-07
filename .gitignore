@@ -1,0 +1,9 @@
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+*.img
+*.img.xz
+image/pi-stage/00-coinnodeos/files/payload/

@@ -1,0 +1,88 @@
+<p align="center"><img src="docs/logo.svg" width="120" alt="CoinNodeOS"></p>
+
+# CoinNodeOS
+
+Ein schlankes Linux-System für Coin-Nodes, gemacht für den **Raspberry Pi 5 (8 GB)** und normale **PCs**. Es ist eine reine Weboberfläche:
+
+- Apps und Nodes aus App-Stores installieren (Umbrel-Format, z. B. der [DeepDance Solo Pools Store](https://github.com/DeepDance77/deepdance-solo-pools-store))
+- Auslastung sehen: CPU, RAM, Temperatur, Drosselung und Unterspannung beim Pi, Speicher, Netzwerk, RAM pro App
+- Fernzugriff mit Tailscale
+- Login mit Passwort
+
+Jeder Miner meldet sich direkt bei der Node an, die er minen soll, zum Beispiel `stratum+tcp://<IP-des-Pi>:9876` für Peercoin.
+
+**Status:** Version 0.1, Beta. Externe Laufwerke und Backups kommen in Version 0.2.
+
+## Installation
+
+Die fertigen Images liegen unter [Releases](../../releases).
+
+### Raspberry Pi 5 (SD-Karte)
+
+1. `coinnodeos-…-pi.img.xz` herunterladen.
+2. Mit dem [Raspberry Pi Imager](https://www.raspberrypi.com/software/) („Eigenes Image verwenden“) oder balenaEtcher auf eine SD-Karte schreiben. Die Anpassungen im Imager (Benutzer, WLAN) nicht verwenden, das Image bringt sie schon mit.
+3. SD-Karte in den Pi, Netzwerkkabel anschließen, einschalten. Der erste Start dauert ein paar Minuten.
+4. Im Browser `http://coinnodeos.local` öffnen (oder die IP-Adresse des Pi) und ein Passwort festlegen.
+
+**NVMe mit einem anderen System bleibt drin:** Der Pi 5 startet ab Werk zuerst von der SD-Karte (`BOOT_ORDER=0xf461`). Wurde für das andere System „NVMe zuerst“ eingestellt, prüfst du das dort mit `sudo rpi-eeprom-config | grep BOOT_ORDER` und stellst es mit `sudo rpi-eeprom-config --edit` auf `0xf461`. Danach gilt: SD-Karte drin, CoinNodeOS startet. SD-Karte raus, das andere System startet. CoinNodeOS bindet fremde Laufwerke nicht ein und formatiert nichts.
+
+**Blockchains gehören nicht auf die SD-Karte.** Sie ist zu langsam und nutzt sich ab. Für Nodes kommt in Version 0.2 die Einbindung einer USB-SSD.
+
+### PC (x86_64, UEFI)
+
+1. `coinnodeos-…-pc-amd64.img.xz` herunterladen.
+2. Mit balenaEtcher auf eine SSD oder einen USB-Stick schreiben (mindestens 16 GB). **Alles auf dem Ziel wird gelöscht.**
+3. Im BIOS UEFI-Start einschalten und **Secure Boot ausschalten**, dann vom Laufwerk starten. Beim ersten Start wird die Systempartition auf das ganze Laufwerk vergrößert.
+4. Im Browser `http://coinnodeos.local` öffnen und ein Passwort festlegen.
+
+### SSH
+
+Benutzer `coinnode`, Passwort `coinnode`. Beim ersten Login musst du das Passwort ändern. Ändere es bald, denn das Standardpasswort ist öffentlich.
+
+## Ports
+
+| Port | Dienst |
+|---|---|
+| 80 | CoinNodeOS-Oberfläche |
+| 22 | SSH |
+| je App | siehe App Store, z. B. 9876 (Stratum) und 8780 (Dashboard) beim Peercoin Solo Pool |
+
+Gib keinen dieser Ports im Router frei. Für den Zugriff von unterwegs gibt es Tailscale.
+
+## Aufbau
+
+| Teil | Ordner |
+|---|---|
+| Dienst `coinnoded` (Python, FastAPI) | `backend/` |
+| Oberfläche (React, TypeScript) | `frontend/` |
+| Einrichtung im Image (Docker, Tailscale, Dienst) | `image/provision.sh`, `image/rootfs/` |
+| Raspberry-Pi-Image (pi-gen-Stufe) | `image/pi-stage/` |
+| PC-Image (Debian trixie, UEFI) | `image/pc/` |
+| Bau und Releases | `.github/workflows/build.yml` |
+
+Auf dem Gerät liegen die Daten unter `/var/lib/coinnodeos`: `config.json` (Passwort-Hash, Stores, Apps), `stores/`, `apps/` und `app-data/<app-id>/` mit den Daten jeder App.
+
+Apps im Umbrel-Format laufen als Docker-Compose-Projekt mit dem Namen der App-ID. Der Umbrel-Dienst `app_proxy` wird entfernt; das Dashboard einer App öffnet CoinNodeOS direkt über `<IP>:<Port>`. Unterstützt werden die Variablen `APP_DATA_DIR`, `APP_ID`, `DEVICE_HOSTNAME` und `DEVICE_DOMAIN_NAME`. Apps, die weitere Umbrel-Dienste brauchen, laufen nicht.
+
+**Pi-Einstellungen ab Werk:** `kernel=kernel8.img` (4-KB-Speicherseiten, nötig für das offizielle eCash-Programm) und die Speicher-Cgroup für den RAM pro App.
+
+## Entwickeln
+
+```bash
+# Backend-Tests
+cd backend && pip install -r requirements.txt pytest httpx && python -m pytest -q
+
+# Oberfläche
+cd frontend && npm ci && npm run build
+
+# Lokal ausprobieren, Docker und Tailscale werden simuliert
+COINNODEOS_ROOT=/tmp/cnos COINNODEOS_WEB=$PWD/frontend/dist STORE_SRC=/pfad/zu/einem/store python3 scripts/dev_server.py
+# dann http://127.0.0.1:8080
+```
+
+Images entstehen in GitHub Actions bei einem Tag `v*` (Version in `VERSION` muss passen) oder per „Run workflow“.
+
+## Getestet und nicht getestet
+
+- **Getestet:** Backend mit simuliertem Docker (Login, Stores, Installation, Status, Port-Konflikte, Eingabeprüfung), Oberfläche im Browser mit simuliertem Backend.
+- **Nicht getestet:** die Images selbst, der Start auf einem echten Raspberry Pi 5 und PC, echte App-Installation mit Docker, Tailscale-Anmeldung. Das passiert mit den ersten Release-Builds.

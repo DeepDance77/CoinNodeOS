@@ -1,0 +1,12 @@
+#!/bin/bash
+# Erster Start auf dem PC: Systempartition auf die ganze Festplatte vergrößern, eigene SSH-Schlüssel und Machine-ID erzeugen.
+set -u
+ROOT_PART="$(findmnt -no SOURCE /)"
+DISK="/dev/$(lsblk -no PKNAME "$ROOT_PART")"
+PARTNUM="$(cat "/sys/class/block/$(basename "$ROOT_PART")/partition")"
+sgdisk -e "$DISK" || true
+growpart "$DISK" "$PARTNUM" || true
+resize2fs "$ROOT_PART" || true
+[ -s /etc/machine-id ] || systemd-machine-id-setup
+ssh-keygen -A
+systemctl disable coinnodeos-firstboot.service
