@@ -20,6 +20,7 @@ const LABELS: Record<string, [string, string]> = {
   restarting: ["startet neu", "warn"],
   stopped: ["gestoppt", "off"],
   unknown: ["unbekannt", "off"],
+  drive_missing: ["Laufwerk fehlt", "warn"],
 };
 
 export function StatusLabel({ status }: { status: string }) {

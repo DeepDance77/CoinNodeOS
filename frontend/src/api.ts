@@ -53,7 +53,8 @@ export type InstalledApp = {
   port: number | null;
   ports: number[];
   has_icon: boolean;
-  status: "running" | "starting" | "partial" | "restarting" | "stopped" | "unknown";
+  status: "running" | "starting" | "partial" | "restarting" | "stopped" | "unknown" | "drive_missing";
+  data_dir?: string;
   mem: number | null;
   cpu: number | null;
 };

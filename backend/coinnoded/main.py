@@ -9,12 +9,17 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import VERSION, apps, auth, config, jobs, stores, system, tailscale
+from . import VERSION, apps, auth, backup, config, jobs, storage, stores, system, tailscale
 from .run import run
 
 @asynccontextmanager
 async def lifespan(_app):
     system.SAMPLER.start()
+    if os.environ.get("COINNODEOS_NO_MOUNT") != "1":
+        try:
+            storage.mount_known()
+        except Exception as e:  # ein fehlendes Laufwerk darf den Start nie verhindern
+            print(f"Laufwerke: {e}")
     yield
 
 
@@ -58,6 +63,34 @@ class StoreIn(BaseModel):
 
 class UninstallIn(BaseModel):
     remove_data: bool = False
+
+
+class MountIn(BaseModel):
+    auto_mount: bool = True
+
+
+class UnmountIn(BaseModel):
+    forget: bool = False
+
+
+class FormatIn(BaseModel):
+    path: str
+    label: str
+    confirm: str
+
+
+class DriveChoiceIn(BaseModel):
+    uuid: str | None = None
+
+
+class BackupIn(BaseModel):
+    app_id: str
+    uuid: str
+
+
+class RestoreIn(BaseModel):
+    uuid: str
+    name: str
 
 
 def _set_cookie(resp: Response, token: str) -> None:
@@ -191,6 +224,11 @@ def uninstall_app(app_id: str, body: UninstallIn):
     return _job("uninstall", app_id, lambda log: apps.uninstall(app_id, body.remove_data, log))
 
 
+@app.post("/api/apps/{app_id}/move")
+def move_app(app_id: str, body: DriveChoiceIn):
+    return _job("move", app_id, lambda log: apps.move_data(app_id, body.uuid, log))
+
+
 @app.post("/api/apps/{app_id}/{action}")
 def app_action(app_id: str, action: str):
     fn = {"start": apps.start, "stop": apps.stop, "restart": apps.restart}.get(action)
@@ -239,6 +277,74 @@ def app_icon(app_id: str):
     if not stores.ID_RE.match(app_id):
         raise HTTPException(404, "Kein Symbol.")
     return _icon(config.apps_dir() / app_id / "icon.svg")
+
+
+# --- Laufwerke und Backups ------------------------------------------------------------------------------------
+
+def _storage(fn):
+    try:
+        return fn()
+    except (storage.StorageError, backup.BackupError) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/drives")
+def list_drives():
+    return {"drives": _storage(storage.drives), "app_data_drive": config.load().get("app_data_drive")}
+
+
+@app.post("/api/drives/format")
+def format_drive(body: FormatIn):
+    return _job("format", body.path, lambda log: storage.format_disk(body.path, body.label, body.confirm, log))
+
+
+@app.post("/api/drives/{uuid}/mount")
+def mount_drive(uuid: str, body: MountIn):
+    return _storage(lambda: storage.mount(uuid, body.auto_mount))
+
+
+@app.post("/api/drives/{uuid}/unmount")
+def unmount_drive(uuid: str, body: UnmountIn):
+    _storage(lambda: storage.unmount(uuid, body.forget))
+    return {"ok": True}
+
+
+@app.post("/api/settings/app-data-drive")
+def set_app_data_drive(body: DriveChoiceIn):
+    if body.uuid:
+        def check():
+            _disk, part = storage.find_partition(body.uuid)
+            if not storage.is_mounted(body.uuid):
+                raise storage.StorageError("Das Laufwerk ist nicht eingebunden.")
+            if not part["posix"]:
+                raise storage.StorageError("Für Node-Daten muss das Laufwerk mit ext4 formatiert sein.")
+        _storage(check)
+    config.update(lambda d: d.__setitem__("app_data_drive", body.uuid))
+    return {"ok": True}
+
+
+@app.get("/api/backups")
+def list_backups():
+    return _storage(backup.list_backups)
+
+
+@app.post("/api/backups")
+def create_backup(body: BackupIn):
+    if body.app_id not in config.load()["installed"]:
+        raise HTTPException(404, "Die App ist nicht installiert.")
+    return _job("backup", body.app_id, lambda log: backup.create(body.app_id, body.uuid, log))
+
+
+@app.post("/api/backups/restore")
+def restore_backup(body: RestoreIn):
+    _folder, m = _storage(lambda: backup._load(body.uuid, body.name))
+    return _job("restore", m["app_id"], lambda log: backup.restore(body.uuid, body.name, log))
+
+
+@app.delete("/api/backups/{uuid}/{name}")
+def delete_backup(uuid: str, name: str):
+    _storage(lambda: backup.delete(uuid, name))
+    return {"ok": True}
 
 
 # --- Tailscale -------------------------------------------------------------------------------------------------

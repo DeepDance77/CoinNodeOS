@@ -10,7 +10,8 @@ CODENAME="$VERSION_CODENAME"
 ARCH="$(dpkg --print-architecture)"
 
 apt-get update
-apt-get install -y --no-install-recommends ca-certificates curl gnupg git python3 python3-venv avahi-daemon iproute2 jq
+apt-get install -y --no-install-recommends ca-certificates curl gnupg git python3 python3-venv avahi-daemon iproute2 jq \
+  rsync gdisk parted e2fsprogs exfatprogs dosfstools
 
 # Docker (offizielles Repository) und Tailscale (offizielles Repository)
 install -m 0755 -d /etc/apt/keyrings

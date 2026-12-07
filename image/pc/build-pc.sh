@@ -116,6 +116,7 @@ printf '127.0.0.1\tlocalhost\n127.0.1.1\tcoinnodeos-installer\n' > "$INST/etc/ho
 install -d "$INST/opt/coinnodeos-installer"
 cp "$SYS_IMG.xz" "$INST/opt/coinnodeos-installer/coinnodeos.img.xz"
 mount_chroot "$INST"
+rm -f "$INST/etc/resolv.conf"; cp /etc/resolv.conf "$INST/etc/resolv.conf"
 chroot "$INST" bash -e -c '
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq

@@ -1,6 +1,8 @@
 CoinNodeOS (Beta)
 
-**Neu in 0.1.1**
+**Neu in 0.2.0**
+- Speicher & Backup: externe Laufwerke einbinden, auswerfen, formatieren; Node-Daten auf eine USB-SSD auslagern.
+- Node-Backup auf einen Stick und Wiederherstellung auf einem anderen CoinNodeOS, ohne neu zu synchronisieren.
 - USB-Installer für den PC: vom Stick starten, Festplatte wählen, CoinNodeOS wird darauf installiert.
 - Auf dem Bildschirm steht die Adresse der Oberfläche, z. B. `http://192.168.178.45/`.
 

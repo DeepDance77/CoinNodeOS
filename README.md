@@ -6,12 +6,14 @@ Ein schlankes Linux-System für Coin-Nodes, gemacht für den **Raspberry Pi 5 (8
 
 - Apps und Nodes aus App-Stores installieren (Umbrel-Format, z. B. der [DeepDance Solo Pools Store](https://github.com/DeepDance77/deepdance-solo-pools-store))
 - Auslastung sehen: CPU, RAM, Temperatur, Drosselung und Unterspannung beim Pi, Speicher, Netzwerk, RAM pro App
+- Externe Laufwerke einbinden (USB-Stick, USB-SSD, Festplatte) und Node-Daten darauf auslagern
+- Node-Backup auf einen Stick und Wiederherstellung auf einem anderen CoinNodeOS, ohne neu zu synchronisieren
 - Fernzugriff mit Tailscale
 - Login mit Passwort
 
 Jeder Miner meldet sich direkt bei der Node an, die er minen soll, zum Beispiel `stratum+tcp://<IP-des-Pi>:9876` für Peercoin.
 
-**Status:** Version 0.1, Beta. Externe Laufwerke und Backups kommen in Version 0.2.
+**Status:** Version 0.2, Beta.
 
 ## Installation
 
@@ -26,7 +28,7 @@ Die fertigen Images liegen unter [Releases](../../releases).
 
 **NVMe mit einem anderen System bleibt drin:** Der Pi 5 startet ab Werk zuerst von der SD-Karte (`BOOT_ORDER=0xf461`). Wurde für das andere System „NVMe zuerst“ eingestellt, prüfst du das dort mit `sudo rpi-eeprom-config | grep BOOT_ORDER` und stellst es mit `sudo rpi-eeprom-config --edit` auf `0xf461`. Danach gilt: SD-Karte drin, CoinNodeOS startet. SD-Karte raus, das andere System startet. CoinNodeOS bindet fremde Laufwerke nicht ein und formatiert nichts.
 
-**Blockchains gehören nicht auf die SD-Karte.** Sie ist zu langsam und nutzt sich ab. Für Nodes kommt in Version 0.2 die Einbindung einer USB-SSD.
+**Blockchains gehören nicht auf die SD-Karte.** Sie ist zu langsam und nutzt sich ab. Schließe eine USB-SSD an, binde sie unter „Speicher & Backup“ ein (bei Bedarf vorher mit ext4 formatieren) und stelle dort „Neue Apps speichern auf“ auf die SSD.
 
 ### PC (x86_64, UEFI) mit dem USB-Installer
 
@@ -44,6 +46,15 @@ Netzwerk gibt es nur per Kabel; WLAN kommt später.
 ### SSH
 
 Benutzer `coinnode`, Passwort `coinnode`. Beim ersten Login musst du das Passwort ändern. Ändere es bald, denn das Standardpasswort ist öffentlich.
+
+## Speicher & Backup
+
+- **Laufwerke einbinden:** Unter „Speicher & Backup“ erscheinen alle angeschlossenen Laufwerke. „Einbinden“ hängt sie unter `/mnt/coinnodeos/<UUID>` ein, auch nach jedem Neustart. „Sicher auswerfen“ vor dem Abziehen.
+- **Formatieren:** löscht ein ganzes Laufwerk und legt ext4 an. Zur Sicherheit muss der Gerätename (z. B. `/dev/sda`) eingetippt werden. Das Systemlaufwerk lässt sich nicht formatieren.
+- **Node-Daten auslagern:** Neue Apps können direkt auf einem ext4-Laufwerk landen. Bestehende Apps lassen sich mit „Verschieben nach …“ umziehen; die App ist dabei gestoppt.
+- **Fehlt ein Laufwerk** mit Node-Daten, startet die App nicht und zeigt „Laufwerk fehlt“. So synchronisiert eine Node nie versehentlich leer auf die SD-Karte.
+- **Node sichern:** App und Laufwerk wählen, „Jetzt sichern“. Die Node wird kurz gestoppt, komplett mit Blockchain in `coinnodeos-backups/` auf das Laufwerk geschrieben und wieder gestartet. Auf FAT32-Sticks wird das Archiv in Teile unter 4 GB geteilt. Ein Stick braucht so viel freien Platz wie die Node groß ist.
+- **Auf ein anderes CoinNodeOS übertragen:** Laufwerk dort anschließen, einbinden, unter „Backups auf den Laufwerken“ auf „Wiederherstellen“. Fehlt der Store, wird er eingetragen. Die Node macht dort weiter, wo das Backup aufgehört hat.
 
 ## Ports
 

@@ -36,9 +36,35 @@ def app_path(app_id: str) -> Path:
     return config.apps_dir() / app_id
 
 
-def data_path(app_id: str) -> Path:
+def default_data_path(app_id: str) -> Path:
     _check_id(app_id)
+    root = config.load().get("app_data_drive")
+    if root:
+        from . import storage
+        if not storage.is_mounted(root):
+            raise AppError("Das Laufwerk für App-Daten ist nicht eingebunden. Schließe es an oder ändere den Speicherort.")
+        return storage.mount_point(root) / "coinnodeos-app-data" / app_id
     return config.app_data_dir() / app_id
+
+
+def data_path(app_id: str) -> Path:
+    """Datenordner einer App. Installierte Apps merken sich ihren Ordner (er kann auf einem externen Laufwerk liegen)."""
+    _check_id(app_id)
+    rec = config.load()["installed"].get(app_id) or {}
+    if rec.get("data_dir"):
+        return Path(rec["data_dir"])
+    return default_data_path(app_id)
+
+
+def drive_missing(app_id: str) -> bool:
+    """True, wenn die Daten der App auf einem Laufwerk liegen, das gerade nicht eingebunden ist."""
+    d = str(data_path(app_id))
+    from . import storage
+    base = str(storage.MOUNT_BASE) + "/"
+    if not d.startswith(base):
+        return False
+    uuid = d[len(base):].split("/", 1)[0]
+    return not storage.is_mounted(uuid)
 
 
 def compose_env(app_id: str) -> dict:
@@ -109,7 +135,10 @@ def install(app_id: str, log=print) -> None:
         if (src / name).exists():
             shutil.copy2(src / name, staging / name)
     (staging / COMPOSE_FILE).write_text(prepare_compose(src / COMPOSE_FILE), encoding="utf-8")
-    data_path(app_id).mkdir(parents=True, exist_ok=True)
+    ddir = data_path(app_id)
+    if drive_missing(app_id):
+        raise AppError("Das Laufwerk mit den Daten dieser App ist nicht eingebunden.")
+    ddir.mkdir(parents=True, exist_ok=True)
     if dest.exists():
         shutil.rmtree(dest)
     staging.rename(dest)
@@ -120,7 +149,8 @@ def install(app_id: str, log=print) -> None:
 
     def rec(d):
         d["installed"][app_id] = {"store": info["store"], "version": info["version"], "name": info["name"],
-                                  "port": info["port"], "ports": info["ports"], "installed_at": int(time.time())}
+                                  "port": info["port"], "ports": info["ports"], "installed_at": int(time.time()),
+                                  "data_dir": str(ddir)}
     config.update(rec)
     log("Fertig")
 
@@ -140,6 +170,8 @@ def uninstall(app_id: str, remove_data: bool, log=print) -> None:
 
 def start(app_id: str, log=print) -> None:
     _require(app_id)
+    if drive_missing(app_id):
+        raise AppError("Das Laufwerk mit den Daten dieser App ist nicht eingebunden.")
     _compose(app_id, "up", "-d", log=log)
 
 
@@ -177,6 +209,8 @@ def parse_ps(text: str) -> list[dict]:
 
 
 def status(app_id: str) -> str:
+    if drive_missing(app_id):
+        return "drive_missing"
     r = run(compose_cmd(app_id, "ps", "-a", "--format", "json"), timeout=20, env=compose_env(app_id))
     if not r.ok:
         return "unknown"
@@ -231,6 +265,7 @@ def installed(with_status: bool = False) -> list[dict]:
     out = []
     for app_id, rec in sorted(data.items()):
         item = {"id": app_id, **rec, "has_icon": (config.apps_dir() / app_id / "icon.svg").exists()}
+        item["data_dir"] = str(data_path(app_id))
         if with_status:
             item["status"] = status(app_id)
             mine = [v for k, v in usage.items() if k.startswith(f"{app_id}-")]
@@ -239,3 +274,58 @@ def installed(with_status: bool = False) -> list[dict]:
             item["cpu"] = round(sum(v["cpu"] for v in mine), 1) if mine else None
         out.append(item)
     return out
+
+
+def is_running(app_id: str) -> bool:
+    return status(app_id) in ("running", "starting", "partial", "restarting")
+
+
+def move_data(app_id: str, target_uuid: str | None, log=print) -> None:
+    """Verschiebt die Daten einer App auf ein eingebundenes Laufwerk (oder zurück auf das Systemlaufwerk, target_uuid=None)."""
+    from . import storage
+    _require(app_id)
+    src = data_path(app_id)
+    if target_uuid:
+        _disk, part = storage.find_partition(target_uuid)
+        if not storage.is_mounted(target_uuid):
+            raise AppError("Das Ziellaufwerk ist nicht eingebunden.")
+        if not part["posix"]:
+            raise AppError("Für Node-Daten muss das Laufwerk mit ext4 formatiert sein (FAT, exFAT und NTFS gehen nicht).")
+        dest = storage.mount_point(target_uuid) / "coinnodeos-app-data" / app_id
+    else:
+        dest = config.app_data_dir() / app_id
+    if dest == src:
+        raise AppError("Die Daten liegen schon dort.")
+    if dest.exists() and any(dest.iterdir()):
+        raise AppError(f"Am Ziel liegen schon Daten ({dest}).")
+    size = dir_size(src)
+    free = shutil.disk_usage(dest.parent if dest.parent.exists() else dest.parent.parent).free
+    if size * 1.05 > free:
+        raise AppError(f"Nicht genug Platz am Ziel: gebraucht {size/1e9:.1f} GB, frei {free/1e9:.1f} GB.")
+    was_running = is_running(app_id)
+    if was_running:
+        log("Stoppe die App")
+        stop(app_id, log)
+    dest.mkdir(parents=True, exist_ok=True)
+    log(f"Kopiere {size/1e9:.1f} GB nach {dest}. Das kann lange dauern.")
+    r = run(["rsync", "-aHAX", "--numeric-ids", f"{src}/", f"{dest}/"], timeout=7 * 24 * 3600)
+    if not r.ok:
+        raise AppError("Kopieren fehlgeschlagen: " + (r.err or r.out).strip()[-300:] + " Die App nutzt weiter die alten Daten.")
+    config.update(lambda d: d["installed"][app_id].__setitem__("data_dir", str(dest)))
+    if was_running:
+        log("Starte die App")
+        start(app_id, log)
+    log("Lösche die alten Daten")
+    shutil.rmtree(src, ignore_errors=True)
+    log("Fertig")
+
+
+def dir_size(path: Path) -> int:
+    total = 0
+    for root, _dirs, files in os.walk(path):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(root, f)).st_size
+            except OSError:
+                pass
+    return total

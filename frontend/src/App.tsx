@@ -5,11 +5,13 @@ import { Start } from "./pages/Start";
 import { Store } from "./pages/Store";
 import { Network } from "./pages/Network";
 import { Settings } from "./pages/Settings";
+import { Storage } from "./pages/Storage";
 import { JobsProvider } from "./jobs";
 
 const PAGES = [
   { id: "start", label: "Start" },
   { id: "store", label: "App Store" },
+  { id: "speicher", label: "Speicher & Backup" },
   { id: "netzwerk", label: "Netzwerk" },
   { id: "einstellungen", label: "Einstellungen" },
 ] as const;
@@ -71,6 +73,7 @@ export function App() {
       <main className="main">
         {page === "start" && <Start />}
         {page === "store" && <Store />}
+        {page === "speicher" && <Storage />}
         {page === "netzwerk" && <Network />}
         {page === "einstellungen" && <Settings version={auth.version} onLogout={() => post("/api/auth/logout").finally(refresh)} />}
       </main>
