@@ -1,15 +1,17 @@
 #!/bin/bash
 # Startet ein PC-Image (raw) in QEMU und prüft CoinNodeOS über die API.
-# Aufruf: scripts/qemu-test.sh DISK.img MIN_PLATTEN_BYTES [VARS.fd]
+# Aufruf: scripts/qemu-test.sh DISK.img MIN_PLATTEN_BYTES [VARS.fd] [EXTRA.img]
+# Mit EXTRA.img wird ein zweites Laufwerk angehängt und über die API formatiert, eingebunden und ausgeworfen.
 set -euo pipefail
-DISK="$1"; MIN="$2"; VARS="${3:-/tmp/vars-$$.fd}"
+DISK="$1"; MIN="$2"; VARS="${3:-}"; VARS="${VARS:-/tmp/vars-$$.fd}"; EXTRA="${4:-}"
+EXTRA_ARGS=""; [ -n "$EXTRA" ] && EXTRA_ARGS="-drive file=$EXTRA,format=raw,if=virtio"
 [ -f "$VARS" ] || cp /usr/share/OVMF/OVMF_VARS_4M.fd "$VARS"
 ACCEL=""; [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host"
 # shellcheck disable=SC2086
 qemu-system-x86_64 $ACCEL -m 4096 -smp 2 \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,file="$VARS" \
-  -drive file="$DISK",format=raw,if=virtio \
+  -drive file="$DISK",format=raw,if=virtio $EXTRA_ARGS \
   -netdev user,id=n0,hostfwd=tcp::8080-:80 -device virtio-net-pci,netdev=n0 \
   -display none -serial file:/tmp/serial.log -pidfile /tmp/qemu.pid -daemonize
 trap 'kill "$(cat /tmp/qemu.pid)" 2>/dev/null || true' EXIT
@@ -40,4 +42,25 @@ curl -f "${C[@]}" "$B/api/jobs/$JOB" | jq -c '{state, error}'
 [ "$S" = "done" ]
 N=$(curl -f "${C[@]}" "$B/api/catalog" | jq length); echo "Apps im Store: $N"; [ "$N" -gt 0 ]
 curl -f "${C[@]}" "$B/api/tailscale" | jq -c '{installed, state}'
+if [ -n "$EXTRA" ]; then
+  echo "Laufwerkstest mit /dev/vdb"
+  curl -f "${C[@]}" "$B/api/drives" | jq -c '.drives[] | {path, system, size}'
+  JOB=$(curl -f "${C[@]}" -X POST "$B/api/drives/format" -d '{"path":"/dev/vdb","label":"nodes","confirm":"/dev/vdb"}' | jq -r .id)
+  for i in $(seq 1 60); do
+    S=$(curl -f "${C[@]}" "$B/api/jobs/$JOB" | jq -r .state); [ "$S" != running ] && break; sleep 3
+  done
+  curl -f "${C[@]}" "$B/api/jobs/$JOB" | jq -c '{state, error, log}'
+  [ "$S" = "done" ]
+  UUID=$(curl -f "${C[@]}" "$B/api/drives" | jq -r '.drives[] | select(.path=="/dev/vdb") | .partitions[0].uuid')
+  MP=$(curl -f "${C[@]}" "$B/api/drives" | jq -r '.drives[] | select(.path=="/dev/vdb") | .partitions[0].mountpoint')
+  echo "UUID $UUID eingebunden unter $MP"
+  [ "$MP" = "/mnt/coinnodeos/$UUID" ]
+  curl -f "${C[@]}" -X POST "$B/api/settings/app-data-drive" -d "{\"uuid\":\"$UUID\"}"; echo
+  curl -f "${C[@]}" -X POST "$B/api/settings/app-data-drive" -d '{"uuid":null}'; echo
+  curl -f "${C[@]}" -X POST "$B/api/drives/$UUID/unmount" -d '{"forget":false}'; echo
+  MP2=$(curl -f "${C[@]}" "$B/api/drives" | jq -r '.drives[] | select(.path=="/dev/vdb") | .partitions[0].mountpoint')
+  [ "$MP2" = "null" ]
+  curl -f "${C[@]}" -X POST "$B/api/drives/$UUID/mount" -d '{"auto_mount":true}'; echo
+  echo "Laufwerkstest bestanden"
+fi
 echo "Funktionstest bestanden"
