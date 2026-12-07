@@ -87,8 +87,8 @@ jobs:
           enable-cloud-init: 0
       - name: Prüfsumme
         run: |
-          cp "${{ steps.build.outputs.image-path }}" .
-          f="$(basename "${{ steps.build.outputs.image-path }}")"
+          f="coinnodeos-${VERSION}-pi-arm64.img.xz"
+          cp "${{ steps.build.outputs.image-path }}" "$f"
           sha256sum "$f" > "$f.sha256"
           echo "IMG=$f" >> "$GITHUB_ENV"
       - name: Image prüfen
@@ -144,48 +144,35 @@ jobs:
         run: |
           docker run --rm --privileged -v "$PWD:/w" -w /w debian:trixie bash image/pc/build-pc.sh build/payload out
           sudo chown -R "$(id -u):$(id -g)" out
-      - name: Starttest in QEMU
+      - name: QEMU einrichten
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf qemu-utils > /dev/null
-          xz -dk out/*.img.xz -c > /tmp/test.img
-          qemu-img resize -f raw /tmp/test.img 16G
-          cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars.fd
-          ACCEL=""; [ -w /dev/kvm ] || sudo chmod 666 /dev/kvm || true; [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host"
-          qemu-system-x86_64 $ACCEL -m 4096 -smp 2 \
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 ovmf qemu-utils mtools jq > /dev/null
+          sudo chmod 666 /dev/kvm || true
+      - name: Test System-Image
+        run: |
+          xz -dc out/coinnodeos-*-pc-amd64.img.xz > /tmp/sys.img
+          qemu-img resize -f raw /tmp/sys.img 16G
+          scripts/qemu-test.sh /tmp/sys.img 12000000000
+          rm -f /tmp/sys.img
+      - name: Test USB-Installer (installiert auf leere Platte, dann Start von der Platte)
+        run: |
+          xz -dc out/coinnodeos-*-pc-installer-amd64.img.xz > /tmp/inst.img
+          echo /dev/vdb > /tmp/auto
+          mcopy -i /tmp/inst.img@@1M /tmp/auto ::/coinnodeos-autoinstall
+          qemu-img create -f raw /tmp/target.img 20G
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd /tmp/vars-inst.fd
+          ACCEL=""; [ -w /dev/kvm ] && ACCEL="-enable-kvm -cpu host"
+          timeout 1500 qemu-system-x86_64 $ACCEL -m 2048 -smp 2 -no-reboot \
             -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
-            -drive if=pflash,format=raw,file=/tmp/vars.fd \
-            -drive file=/tmp/test.img,format=raw,if=virtio \
-            -netdev user,id=n0,hostfwd=tcp::8080-:80 -device virtio-net-pci,netdev=n0 \
-            -display none -serial file:/tmp/serial.log -daemonize
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8080/api/auth/state; then echo; echo "CoinNodeOS antwortet nach $((i*5)) s"; ok=1; break; fi
-            sleep 5
-          done
-          tail -n 60 /tmp/serial.log || true
-          test "${ok:-0}" = 1
-          curl -fsS http://127.0.0.1:8080/ | grep -q CoinNodeOS
-      - name: Funktionstest in QEMU
-        run: |
-          set -x
-          C="-sS -c /tmp/jar -b /tmp/jar -H X-CNOS:1 -H Content-Type:application/json"
-          curl -f $C -X POST http://127.0.0.1:8080/api/auth/setup -d '{"password":"testtest123"}'
-          # Systempartition muss beim ersten Start auf die 16-GB-Platte gewachsen sein
-          for i in $(seq 1 24); do
-            T=$(curl -f $C http://127.0.0.1:8080/api/system | jq '.disks[0].total')
-            [ "$T" -gt 12000000000 ] && break; sleep 5
-          done
-          curl -f $C http://127.0.0.1:8080/api/system | jq '{model, memory, disks, network}'
-          test "$T" -gt 12000000000
-          # Docker läuft (Liste der Apps braucht docker compose) und Stores laden aus dem Internet
-          curl -f $C http://127.0.0.1:8080/api/apps
-          JOB=$(curl -f $C -X POST http://127.0.0.1:8080/api/stores/refresh | jq -r .id)
-          for i in $(seq 1 36); do
-            S=$(curl -f $C http://127.0.0.1:8080/api/jobs/$JOB | jq -r .state); [ "$S" != running ] && break; sleep 5
-          done
-          curl -f $C http://127.0.0.1:8080/api/jobs/$JOB | jq .
-          test "$S" = done
-          N=$(curl -f $C http://127.0.0.1:8080/api/catalog | jq length); echo "Apps im Store: $N"; test "$N" -gt 0
-          curl -f $C http://127.0.0.1:8080/api/tailscale | jq .
+            -drive if=pflash,format=raw,file=/tmp/vars-inst.fd \
+            -drive file=/tmp/inst.img,format=raw,if=virtio \
+            -drive file=/tmp/target.img,format=raw,if=virtio \
+            -display none -serial file:/tmp/inst-serial.log
+          grep -a "coinnodeos-installer" /tmp/inst-serial.log || true
+          grep -aq CNOS-INSTALL-OK /tmp/inst-serial.log
+          rm -f /tmp/inst.img
+          # Jetzt nur noch die Festplatte, wie nach dem Abziehen des Sticks
+          scripts/qemu-test.sh /tmp/target.img 18000000000 /tmp/vars-inst.fd
       - uses: actions/upload-artifact@v4
         with:
           name: image-pc

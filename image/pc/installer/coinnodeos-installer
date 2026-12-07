@@ -1,0 +1,119 @@
+#!/bin/bash
+# CoinNodeOS-Installer: läuft auf dem USB-Stick und schreibt CoinNodeOS auf eine Festplatte im PC.
+#
+# Ablauf: Festplatte auswählen, zweimal bestätigen, System schreiben, Stick abziehen, neu starten.
+# Für automatische Tests: Liegt auf der EFI-Partition des Sticks die Datei coinnodeos-autoinstall mit einem
+# Gerätenamen (z. B. /dev/vdb), wird ohne Rückfrage auf dieses Gerät installiert und danach ausgeschaltet.
+
+IMG=/opt/coinnodeos-installer/coinnodeos.img.xz
+AUTO=/boot/efi/coinnodeos-autoinstall
+TITLE="CoinNodeOS $(cat /opt/coinnodeos/VERSION 2>/dev/null) – Installation"
+MIN_BYTES=16000000000
+export TERM=linux
+export NEWT_COLORS='root=white,blue window=white,black border=white,black title=yellow,black textbox=white,black button=black,cyan actbutton=black,cyan listbox=white,black actlistbox=black,cyan sellistbox=black,cyan entry=white,black'
+
+msg() { whiptail --title "$TITLE" --msgbox "$1" 16 74; }
+
+boot_disk() {
+	# Laufwerk, von dem dieser Installer gerade läuft
+	local src
+	src="$(findmnt -no SOURCE /)"
+	echo "/dev/$(lsblk -no PKNAME "$src" | head -1)"
+}
+
+disks() {
+	# Mögliche Ziele: echte Laufwerke, beschreibbar, groß genug, nicht der Stick selbst. Ausgabe: Pfad<TAB>Beschreibung
+	local boot
+	boot="$(boot_disk)"
+	lsblk -dbJ -o PATH,SIZE,TYPE,RO,TRAN,MODEL,VENDOR | jq -r --arg boot "$boot" --argjson min "$MIN_BYTES" '
+	  .blockdevices[]
+	  | select(.type == "disk" and (.ro == false or .ro == "0") and .path != $boot and (.size|tonumber) >= $min)
+	  | [.path, ((.size|tonumber) / 1e9 | floor | tostring) + " GB  " + ((.tran // "") | ascii_upcase) + "  " + (((.vendor // "") + " " + (.model // "")) | gsub("^ +| +$"; ""))]
+	  | @tsv'
+}
+
+write_image() {
+	# write_image GERÄT [auto]  – mit "auto" ohne Fortschrittsbalken (kein Bildschirm nötig)
+	local disk="$1" mode="${2:-}" size rc
+	size="$(xz --robot -l "$IMG" | awk '$1 == "totals" {print $5}')"
+	# Alte Partitionen aushängen und Kennungen löschen, damit nichts Altes übrig bleibt
+	for p in $(lsblk -lnpo NAME "$disk" | tail -n +2); do umount "$p" 2>/dev/null; done
+	wipefs -a "$disk" >/dev/null 2>&1
+	{
+		bash -o pipefail -c "xz -dc '$IMG' | pv -n -s '$size' | dd of='$disk' bs=4M oflag=direct status=none"
+		echo $? > /tmp/cnos-rc
+	} 2>&1 | if [ "$mode" = auto ]; then cat > /dev/null; else whiptail --title "$TITLE" --gauge "CoinNodeOS wird auf $disk geschrieben. Bitte nicht ausschalten …" 8 74 0; fi
+	rc="$(cat /tmp/cnos-rc 2>/dev/null || echo 1)"
+	sync
+	[ "$rc" = 0 ] || return 1
+	blockdev --rereadpt "$disk" 2>/dev/null
+	sgdisk -e "$disk" >/dev/null 2>&1    # GPT-Sicherung ans Ende der größeren Platte
+	sgdisk -G "$disk" >/dev/null 2>&1    # eigene Kennungen für dieses Laufwerk
+	blockdev --rereadpt "$disk" 2>/dev/null
+	udevadm settle 2>/dev/null
+	# Startmenü-Eintrag im UEFI anlegen (Fehler hier sind egal: der Standardpfad funktioniert auch ohne)
+	if [ -d /sys/firmware/efi ]; then
+		efibootmgr -c -d "$disk" -p 1 -L CoinNodeOS -l '\EFI\BOOT\BOOTX64.EFI' >/dev/null 2>&1
+	fi
+	# Prüfen, ob die Systempartition da ist
+	sleep 1
+	lsblk -lnpo LABEL "$disk" | grep -qx coinnodeos
+}
+
+install_to() {
+	local disk="$1"
+	if write_image "$disk"; then
+		return 0
+	fi
+	msg "Beim Schreiben auf $disk ist ein Fehler aufgetreten.\n\nPrüfe das Laufwerk und versuche es noch einmal."
+	return 1
+}
+
+auto_install() {
+	local disk
+	disk="$(tr -d '[:space:]' < "$AUTO")"
+	log() { echo "$1"; echo "<2>coinnodeos-installer: $1" > /dev/kmsg 2>/dev/null; }
+	log "Automatische Installation auf $disk"
+	if [ -b "$disk" ] && [ "$disk" != "$(boot_disk)" ] && write_image "$disk" auto; then
+		log "CNOS-INSTALL-OK"
+	else
+		log "CNOS-INSTALL-FAILED"
+	fi
+	sleep 2
+	systemctl poweroff
+	exit 0
+}
+
+[ -f "$AUTO" ] && auto_install
+
+while true; do
+	choice="$(whiptail --title "$TITLE" --nocancel --menu "Willkommen. Dieser USB-Stick installiert CoinNodeOS auf eine Festplatte in diesem PC.\n\nDabei wird die ausgewählte Festplatte komplett gelöscht." 16 74 3 \
+		install "CoinNodeOS auf eine Festplatte installieren" \
+		reboot "Neu starten" \
+		poweroff "Ausschalten" 3>&1 1>&2 2>&3)"
+	case "$choice" in
+		reboot) systemctl reboot; exit 0 ;;
+		poweroff) systemctl poweroff; exit 0 ;;
+	esac
+
+	mapfile -t rows < <(disks)
+	if [ "${#rows[@]}" -eq 0 ]; then
+		msg "Keine passende Festplatte gefunden.\n\nCoinNodeOS braucht eine Festplatte oder SSD mit mindestens 16 GB, die nicht dieser USB-Stick ist. Prüfe, ob sie angeschlossen ist und im BIOS erkannt wird."
+		continue
+	fi
+	args=()
+	for r in "${rows[@]}"; do
+		args+=("${r%%$'\t'*}" "${r#*$'\t'}")
+	done
+	disk="$(whiptail --title "$TITLE" --menu "Auf welche Festplatte soll CoinNodeOS?\n\nAlles auf der gewählten Festplatte wird gelöscht." 18 74 6 "${args[@]}" 3>&1 1>&2 2>&3)" || continue
+	info="$(lsblk -no SIZE,MODEL -d "$disk" | sed 's/  */ /g')"
+	parts="$(lsblk -lno NAME,SIZE,FSTYPE,LABEL "$disk" | tail -n +2 | head -8)"
+	whiptail --title "$TITLE" --yesno "Gewählt: $disk ($info)\n\nDarauf liegt zurzeit:\n${parts:-  (keine Partitionen)}\n\nAlles auf dieser Festplatte wird gelöscht. Weiter?" 20 74 || continue
+	whiptail --title "$TITLE" --defaultno --yes-button "Ja, löschen" --no-button "Abbrechen" --yesno "Letzte Rückfrage: $disk wirklich komplett löschen und CoinNodeOS installieren?" 10 74 || continue
+
+	if install_to "$disk"; then
+		whiptail --title "$TITLE" --msgbox "Fertig. CoinNodeOS ist auf $disk installiert.\n\n1. Zieh jetzt den USB-Stick ab.\n2. Drück Enter. Der PC startet neu.\n\nStartet der PC danach wieder vom Stick oder gar nicht, wähle im BIOS oder Startmenü (meist F12, F8 oder F11) die Festplatte aus." 16 74
+		systemctl reboot
+		exit 0
+	fi
+done

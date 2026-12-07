@@ -1,11 +1,15 @@
-Erste Version von CoinNodeOS (Beta).
+CoinNodeOS (Beta)
 
-**Raspberry Pi 5:** `…-pi.img.xz` mit dem Raspberry Pi Imager („Eigenes Image verwenden“) oder balenaEtcher auf eine SD-Karte schreiben, starten, dann `http://coinnodeos.local` öffnen.
+**Neu in 0.1.1**
+- USB-Installer für den PC: vom Stick starten, Festplatte wählen, CoinNodeOS wird darauf installiert.
+- Auf dem Bildschirm steht die Adresse der Oberfläche, z. B. `http://192.168.178.45/`.
 
-**PC (x86_64, UEFI):** `…-pc-amd64.img.xz` mit balenaEtcher auf eine SSD oder einen USB-Stick schreiben. Secure Boot im BIOS ausschalten.
+**Raspberry Pi 5:** `coinnodeos-…-pi-arm64.img.xz` mit dem Raspberry Pi Imager („Eigenes Image verwenden“) oder balenaEtcher auf eine SD-Karte schreiben, starten, dann die Adresse vom Bildschirm oder `http://coinnodeos.local` öffnen.
+
+**PC (x86_64, UEFI):** `coinnodeos-…-pc-installer-amd64.img.xz` mit balenaEtcher auf einen USB-Stick schreiben, Secure Boot im BIOS ausschalten, vom Stick starten und den Anweisungen folgen. Wer lieber direkt auf eine SSD schreibt, nimmt `coinnodeos-…-pc-amd64.img.xz`.
 
 **SSH:** Benutzer `coinnode`, Passwort `coinnode`. Beim ersten Login muss das Passwort geändert werden.
 
-Geprüft beim Bau: Das PC-Image startet in einer virtuellen Maschine, und die Oberfläche antwortet. Im Pi-Image sind CoinNodeOS, Docker, Tailscale, der 4-KB-Kernel und die Speicher-Statistik eingerichtet. Auf echter Hardware ist diese Version noch nicht getestet.
+Geprüft beim Bau: Das PC-System und der Installer laufen in einer virtuellen Maschine durch, einschließlich Installation auf eine leere Platte. Auf echter Hardware ist diese Version noch nicht getestet.
 
 Die Prüfsummen stehen jeweils in der `.sha256`-Datei.

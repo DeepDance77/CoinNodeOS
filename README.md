@@ -22,18 +22,24 @@ Die fertigen Images liegen unter [Releases](../../releases).
 1. `coinnodeos-…-pi.img.xz` herunterladen.
 2. Mit dem [Raspberry Pi Imager](https://www.raspberrypi.com/software/) („Eigenes Image verwenden“) oder balenaEtcher auf eine SD-Karte schreiben. Die Anpassungen im Imager (Benutzer, WLAN) nicht verwenden, das Image bringt sie schon mit.
 3. SD-Karte in den Pi, Netzwerkkabel anschließen, einschalten. Der erste Start dauert ein paar Minuten.
-4. Im Browser `http://coinnodeos.local` öffnen (oder die IP-Adresse des Pi) und ein Passwort festlegen.
+4. Im Browser `http://coinnodeos.local` öffnen (oder die Adresse, die auf dem Bildschirm des Pi steht) und ein Passwort festlegen.
 
 **NVMe mit einem anderen System bleibt drin:** Der Pi 5 startet ab Werk zuerst von der SD-Karte (`BOOT_ORDER=0xf461`). Wurde für das andere System „NVMe zuerst“ eingestellt, prüfst du das dort mit `sudo rpi-eeprom-config | grep BOOT_ORDER` und stellst es mit `sudo rpi-eeprom-config --edit` auf `0xf461`. Danach gilt: SD-Karte drin, CoinNodeOS startet. SD-Karte raus, das andere System startet. CoinNodeOS bindet fremde Laufwerke nicht ein und formatiert nichts.
 
 **Blockchains gehören nicht auf die SD-Karte.** Sie ist zu langsam und nutzt sich ab. Für Nodes kommt in Version 0.2 die Einbindung einer USB-SSD.
 
-### PC (x86_64, UEFI)
+### PC (x86_64, UEFI) mit dem USB-Installer
 
-1. `coinnodeos-…-pc-amd64.img.xz` herunterladen.
-2. Mit balenaEtcher auf eine SSD oder einen USB-Stick schreiben (mindestens 16 GB). **Alles auf dem Ziel wird gelöscht.**
-3. Im BIOS UEFI-Start einschalten und **Secure Boot ausschalten**, dann vom Laufwerk starten. Beim ersten Start wird die Systempartition auf das ganze Laufwerk vergrößert.
-4. Im Browser `http://coinnodeos.local` öffnen und ein Passwort festlegen.
+1. `coinnodeos-…-pc-installer-amd64.img.xz` herunterladen.
+2. Mit balenaEtcher auf einen USB-Stick schreiben (mindestens 8 GB).
+3. Im BIOS UEFI-Start einschalten und **Secure Boot ausschalten**, dann vom USB-Stick starten (Startmenü meist F12, F11 oder F8).
+4. Der Installer zeigt die Festplatten im PC. Wähle eine aus (mindestens 16 GB) und bestätige zweimal. **Alles auf dieser Festplatte wird gelöscht.**
+5. Wenn „Fertig“ erscheint: USB-Stick abziehen, Enter drücken. Der PC startet von der Festplatte. Beim ersten Start wird die Systempartition auf die ganze Festplatte vergrößert.
+6. Auf dem Bildschirm steht jetzt die Adresse der Oberfläche, z. B. `http://192.168.178.45/`. Öffne sie im Browser eines anderen Geräts und lege ein Passwort fest.
+
+Wer das System lieber direkt auf eine SSD schreibt (z. B. an einem anderen Rechner), nimmt `coinnodeos-…-pc-amd64.img.xz` und schreibt es mit balenaEtcher auf die SSD.
+
+Netzwerk gibt es nur per Kabel; WLAN kommt später.
 
 ### SSH
 
@@ -88,5 +94,5 @@ Alle Rechte vorbehalten. Du darfst die offiziellen Images herunterladen und auf 
 
 ## Getestet und nicht getestet
 
-- **Getestet:** Backend mit simuliertem Docker (Login, Stores, Installation, Status, Port-Konflikte, Eingabeprüfung), Oberfläche im Browser mit simuliertem Backend.
-- **Nicht getestet:** die Images selbst, der Start auf einem echten Raspberry Pi 5 und PC, echte App-Installation mit Docker, Tailscale-Anmeldung. Das passiert mit den ersten Release-Builds.
+- **Bei jedem Bau getestet:** Backend mit simuliertem Docker; Inhalt des Pi-Images; das PC-System startet in QEMU, die Partition wächst, Docker läuft, der Store lädt; der USB-Installer installiert in QEMU auf eine leere Platte, und das installierte System besteht denselben Test.
+- **Nicht automatisch getestet:** echte Hardware, echte App-Installation mit Docker, Tailscale-Anmeldung.
