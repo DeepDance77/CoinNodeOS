@@ -1,0 +1,5 @@
+#!/bin/sh
+# Legt den eigenen Benutzer für den Kiosk an (ohne Passwort, ohne Anmeldung, nur Grafik- und Eingabegeräte).
+set -e
+id cnos-kiosk >/dev/null 2>&1 || useradd -r -m -d /var/lib/cnos-kiosk -s /usr/sbin/nologin -c "CoinNodeOS Kiosk" cnos-kiosk
+for g in video render input; do getent group "$g" >/dev/null && usermod -aG "$g" cnos-kiosk || true; done

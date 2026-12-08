@@ -79,9 +79,12 @@ PY
   python3 - <<'PY' || true
 d = open("/tmp/kiosk.ppm", "rb").read()
 px = d[d.index(b"255\n") + 4:]
-print("Kiosk-Bild: verschiedene Farbwerte", len(set(px[i:i + 3] for i in range(0, len(px), 3 * 97))))
+n = len(set(px[i:i + 3] for i in range(0, len(px), 3 * 97)))
+print("Kiosk-Bild: verschiedene Farbwerte", n)
+open("/tmp/kiosk-colors", "w").write(str(n))
 PY
   curl -fs "${C[@]}" "$B/api/diagnostics" | sed -n '/^Kiosk/,$p' || true
   grep -q '"active":true' /tmp/kiosk.json || { echo "Kiosk läuft nicht"; exit 1; }
+  [ "$(cat /tmp/kiosk-colors 2>/dev/null || echo 0)" -gt 10 ] || { echo "Kiosk-Bild ist leer"; exit 1; }
 fi
 echo "Funktionstest bestanden"

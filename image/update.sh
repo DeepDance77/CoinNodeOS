@@ -13,4 +13,6 @@ if [ "${#NEED[@]}" -gt 0 ]; then
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${NEED[@]}"
 fi
+/usr/local/sbin/coinnodeos-kiosk-user
+if systemctl is-enabled -q coinnodeos-kiosk.service 2>/dev/null; then systemctl restart --no-block coinnodeos-kiosk.service || true; fi
 echo "Systemdateien von $(cat "$T/VERSION") übernommen"

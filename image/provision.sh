@@ -38,7 +38,7 @@ chmod 700 /var/lib/coinnodeos
 systemctl enable docker.service containerd.service tailscaled.service avahi-daemon.service coinnoded.service NetworkManager.service
 systemctl disable coinnodeos-kiosk.service 2>/dev/null || true   # Kiosk ab Werk aus
 # Benutzer für den Kiosk: Zugriff auf Grafik und Eingabe
-for g in video render input; do getent group "$g" >/dev/null && usermod -aG "$g" coinnode 2>/dev/null || true; done
+/usr/local/sbin/coinnodeos-kiosk-user
 
 if [ "$TARGET" = pi ]; then
   # 4-KB-Kernel: das offizielle eCash-Programm (jemalloc) stürzt mit den 16-KB-Seiten des Pi-5-Kernels ab.
