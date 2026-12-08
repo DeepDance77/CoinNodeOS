@@ -43,8 +43,11 @@ def status() -> dict:
 def set_enabled(on: bool) -> dict:
     if on and not status()["installed"]:
         raise KioskError(L("Der Kiosk ist in diesem Image nicht enthalten.", "The kiosk is not included in this image."))
-    cmd = ["systemctl", "enable", "--now", SERVICE] if on else ["systemctl", "disable", "--now", SERVICE]
+    # Starten ohne zu warten: Der Kiosk wartet selbst auf die Oberfläche, die Anfrage soll nicht hängen.
+    cmd = ["systemctl", "enable", SERVICE] if on else ["systemctl", "disable", "--now", SERVICE]
     r = run(cmd, timeout=60)
+    if r.ok and on:
+        r = run(["systemctl", "start", "--no-block", SERVICE], timeout=30)
     if not r.ok:
         raise KioskError(L("Kiosk ließ sich nicht umschalten: ", "Could not switch the kiosk: ") + (r.err or r.out).strip()[:200])
     if not on:

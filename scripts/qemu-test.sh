@@ -67,9 +67,9 @@ fi
 if [ "${KIOSK:-0}" = 1 ]; then
   echo "Kiosk-Test"
   curl -f "${C[@]}" "$B/api/kiosk" | jq -c .
-  curl -f "${C[@]}" -X POST "$B/api/kiosk/enabled" -d '{"on":true}' | jq -c .
+  curl -s "${C[@]}" -X POST "$B/api/kiosk/enabled" -d '{"on":true}'; echo
   sleep 60
-  curl -f "${C[@]}" "$B/api/kiosk" | jq -c .
+  curl -f "${C[@]}" "$B/api/kiosk" | jq -c . | tee /tmp/kiosk.json
   python3 - <<'PY'
 import socket, time
 s = socket.socket(socket.AF_UNIX); s.connect("/tmp/qmon"); time.sleep(0.5); s.recv(4096)
@@ -82,5 +82,6 @@ px = d[d.index(b"255\n") + 4:]
 print("Kiosk-Bild: verschiedene Farbwerte", len(set(px[i:i + 3] for i in range(0, len(px), 3 * 97))))
 PY
   curl -fs "${C[@]}" "$B/api/diagnostics" | sed -n '/^Kiosk/,$p' || true
+  grep -q '"active":true' /tmp/kiosk.json || { echo "Kiosk läuft nicht"; exit 1; }
 fi
 echo "Funktionstest bestanden"
