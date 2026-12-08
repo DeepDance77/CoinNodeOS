@@ -1,3 +1,4 @@
+import { PasswordInput } from "./parts";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
@@ -74,7 +75,7 @@ export default function Console() {
       {(!ticket || closed) && (
         <form className="card stack-sm narrow" onSubmit={open}>
           <label htmlFor="con-pw">{T("Passwort der Oberfläche", "Interface password")}</label>
-          <input id="con-pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required autoFocus />
+          <PasswordInput id="con-pw" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required autoFocus />
           <button type="submit" className="btn primary">{closed ? T("Neu verbinden", "Reconnect") : T("Konsole öffnen", "Open console")}</button>
           {err && <p className="error">{err}</p>}
         </form>

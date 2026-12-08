@@ -179,3 +179,8 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .signal { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; margin-right: 8px; }
 .signal i { width: 4px; background: #343b66; border-radius: 1px; }
 .signal i.on { background: var(--ok); }
+.pw-field { position: relative; display: flex; }
+.pw-field input { flex: 1; min-width: 0; padding-right: 48px; }
+.pw-eye { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 44px; height: 40px; display: grid; place-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; border-radius: 8px; }
+.pw-eye:hover, .pw-eye[aria-pressed="true"] { color: #fff; }
+.row .pw-field { flex: 1 1 280px; }

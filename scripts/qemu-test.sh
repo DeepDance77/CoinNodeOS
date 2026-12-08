@@ -13,7 +13,8 @@ qemu-system-x86_64 $ACCEL -m 4096 -smp 2 \
   -drive if=pflash,format=raw,file="$VARS" \
   -drive file="$DISK",format=raw,if=virtio $EXTRA_ARGS \
   -netdev user,id=n0,hostfwd=tcp::8080-:80 -device virtio-net-pci,netdev=n0 \
-  -vga virtio -display none -monitor unix:/tmp/qmon,server,nowait \
+  -vga virtio -display none -monitor unix:/tmp/qmon,server,nowait -qmp unix:/tmp/qmp,server,nowait \
+  -device qemu-xhci -device usb-tablet \
   -serial file:/tmp/serial.log -pidfile /tmp/qemu.pid -daemonize
 trap 'kill "$(cat /tmp/qemu.pid)" 2>/dev/null || true' EXIT
 B=http://127.0.0.1:8080
@@ -84,6 +85,62 @@ print("Kiosk-Bild: verschiedene Farbwerte", n)
 open("/tmp/kiosk-colors", "w").write(str(n))
 PY
   curl -fs "${C[@]}" "$B/api/diagnostics" | sed -n '/^Kiosk/,$p' || true
+  echo "Klicktest: Sprache im Kiosk mit der Maus umschalten"
+  python3 - <<'PY' || true
+import json, socket, time
+
+def shot(path):
+    s = socket.socket(socket.AF_UNIX); s.connect("/tmp/qmon"); time.sleep(0.3); s.recv(4096)
+    s.sendall(f"screendump {path}\n".encode()); time.sleep(2); s.close()
+    d = open(path, "rb").read()
+    head = d.split(b"\n", 3)
+    w, h = map(int, head[1].split()); px = head[3]
+    return w, h, px
+
+def pressed(w, h, px):
+    # Hintergrund des gedrückten Sprachknopfs: #2a2270
+    xs, ys = [], []
+    for y in range(0, h // 2):
+        row = px[y * w * 3:(y + 1) * w * 3]
+        for x in range(w):
+            if row[x * 3:x * 3 + 3] == b"\x2a\x22\x70":
+                xs.append(x); ys.append(y)
+    if not xs:
+        return None
+    return min(xs), min(ys), max(xs), max(ys)
+
+def click(x, y, w, h):
+    q = socket.socket(socket.AF_UNIX); q.connect("/tmp/qmp"); f = q.makefile("rw")
+    f.readline()
+    def cmd(c, a=None):
+        f.write(json.dumps({"execute": c, **({"arguments": a} if a else {})}) + "\n"); f.flush()
+        while True:
+            r = json.loads(f.readline())
+            if "return" in r or "error" in r:
+                return r
+    cmd("qmp_capabilities")
+    ax = lambda a, v: {"type": "abs", "data": {"axis": a, "value": v}}
+    cmd("input-send-event", {"events": [ax("x", int(x * 32767 / w)), ax("y", int(y * 32767 / h))]})
+    time.sleep(0.5)
+    cmd("input-send-event", {"events": [{"type": "btn", "data": {"down": True, "button": "left"}}]})
+    time.sleep(0.15)
+    cmd("input-send-event", {"events": [{"type": "btn", "data": {"down": False, "button": "left"}}]})
+    q.close()
+
+w, h, px = shot("/tmp/k1.ppm")
+b = pressed(w, h, px)
+print("Bildschirm", w, "x", h, "gedrückter Sprachknopf", b)
+if b:
+    bw = b[2] - b[0] + 1
+    # Ist DE gedrückt (links), auf EN klicken (rechts daneben)
+    tx = b[2] + bw // 2 + 2
+    click(tx, (b[1] + b[3]) // 2, w, h)
+    time.sleep(3)
+    w, h, px2 = shot("/tmp/k2.ppm")
+    b2 = pressed(w, h, px2)
+    print("nach dem Klick", b2)
+    print("KLICK-OK" if b2 and b2[0] > b[2] else "KLICK-OHNE-WIRKUNG")
+PY
   grep -q '"active":true' /tmp/kiosk.json || { echo "Kiosk läuft nicht"; exit 1; }
   [ "$(cat /tmp/kiosk-colors 2>/dev/null || echo 0)" -gt 10 ] || { echo "Kiosk-Bild ist leer"; exit 1; }
 fi

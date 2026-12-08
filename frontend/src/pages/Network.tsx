@@ -1,3 +1,4 @@
+import { PasswordInput } from "./parts";
 import { FormEvent, useEffect, useState } from "react";
 import { del } from "../api";
 import { get, post, SystemInfo, Tailscale } from "../api";
@@ -225,7 +226,7 @@ function WifiSection() {
                       {n.secure && (
                         <>
                           <label htmlFor="wifi-pw" className="sr-only">{T("WLAN-Passwort", "Wi-Fi password")}</label>
-                          <input id="wifi-pw" type="password" placeholder={T("WLAN-Passwort", "Wi-Fi password")} value={pw} onChange={(e) => setPw(e.target.value)} required minLength={8} autoFocus />
+                          <PasswordInput id="wifi-pw" placeholder={T("WLAN-Passwort", "Wi-Fi password")} value={pw} onChange={(e) => setPw(e.target.value)} required minLength={8} autoFocus />
                         </>
                       )}
                       <button type="submit" className="btn primary" disabled={!!busy}>{busy === "connect" ? T("Verbindet …", "Connecting …") : T("Verbinden", "Connect")}</button>
@@ -243,7 +244,7 @@ function WifiSection() {
               <label htmlFor="h-ssid" className="sr-only">{T("Netzwerkname", "Network name")}</label>
               <input id="h-ssid" placeholder={T("Netzwerkname (SSID)", "Network name (SSID)")} value={hiddenSsid} onChange={(e) => setHiddenSsid(e.target.value)} required />
               <label htmlFor="h-pw" className="sr-only">{T("WLAN-Passwort", "Wi-Fi password")}</label>
-              <input id="h-pw" type="password" placeholder={T("WLAN-Passwort", "Wi-Fi password")} value={pw} onChange={(e) => setPw(e.target.value)} />
+              <PasswordInput id="h-pw" placeholder={T("WLAN-Passwort", "Wi-Fi password")} value={pw} onChange={(e) => setPw(e.target.value)} />
               <button type="submit" className="btn" disabled={!!busy}>{T("Verbinden", "Connect")}</button>
             </form>
             <ul className="list">

@@ -1,3 +1,4 @@
+import { PasswordInput } from "./parts";
 import { FormEvent, useEffect, useState } from "react";
 import { del, get, post } from "../api";
 import { fmtBytes } from "../api";
@@ -60,9 +61,9 @@ export function Settings({ version, onLogout }: { version: string; onLogout: () 
         <h2>{T("Passwort der Oberfläche", "Interface password")}</h2>
         <form className="stack-sm narrow" onSubmit={change}>
           <label htmlFor="old">{T("Bisheriges Passwort", "Current password")}</label>
-          <input id="old" type="password" autoComplete="current-password" value={old} onChange={(e) => setOld(e.target.value)} required />
+          <PasswordInput id="old" autoComplete="current-password" value={old} onChange={(e) => setOld(e.target.value)} required />
           <label htmlFor="new">{T("Neues Passwort", "New password")}</label>
-          <input id="new" type="password" autoComplete="new-password" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required />
+          <PasswordInput id="new" autoComplete="new-password" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required />
           <button type="submit" className="btn primary">{T("Ändern", "Change")}</button>
           {msg && <p className={msg.ok ? "success" : "error"}>{msg.text}</p>}
         </form>
@@ -149,9 +150,9 @@ function SshSection() {
         }}
       >
         <label htmlFor="ssh-pw">{T("Neues SSH-Passwort", "New SSH password")}</label>
-        <input id="ssh-pw" type="password" autoComplete="new-password" minLength={8} value={sshPw} onChange={(e) => setSshPw(e.target.value)} required />
+        <PasswordInput id="ssh-pw" autoComplete="new-password" minLength={8} value={sshPw} onChange={(e) => setSshPw(e.target.value)} required />
         <label htmlFor="ui-pw">{T("Zur Bestätigung: Passwort der Oberfläche", "To confirm: interface password")}</label>
-        <input id="ui-pw" type="password" autoComplete="current-password" value={uiPw} onChange={(e) => setUiPw(e.target.value)} required />
+        <PasswordInput id="ui-pw" autoComplete="current-password" value={uiPw} onChange={(e) => setUiPw(e.target.value)} required />
         <button type="submit" className="btn">{T("SSH-Passwort setzen", "Set SSH password")}</button>
       </form>
 
@@ -270,7 +271,7 @@ function ConsoleSection() {
           }}
         >
           <label htmlFor="con-on-pw" className="sr-only">{T("Passwort der Oberfläche", "Interface password")}</label>
-          <input id="con-on-pw" type="password" placeholder={T("Passwort der Oberfläche", "Interface password")} value={pw} onChange={(e) => setPw(e.target.value)} required />
+          <PasswordInput id="con-on-pw" placeholder={T("Passwort der Oberfläche", "Interface password")} value={pw} onChange={(e) => setPw(e.target.value)} required />
           <button type="submit" className="btn">{T("Konsole einschalten", "Turn console on")}</button>
         </form>
       )}

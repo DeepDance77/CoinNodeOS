@@ -1,3 +1,4 @@
+import { PasswordInput } from "./parts";
 import { FormEvent, useState } from "react";
 import { post } from "../api";
 import { LangSwitch, T } from "../i18n";
@@ -40,11 +41,11 @@ export function Login({ setup, onDone }: { setup: boolean; onDone: () => void })
           {setup ? T("Willkommen. Lege zuerst ein Passwort für die Oberfläche fest.", "Welcome. First set a password for the interface.") : T("Bitte melde dich an.", "Please log in.")}
         </p>
         <label htmlFor="pw">{T("Passwort", "Password")}</label>
-        <input id="pw" type="password" autoComplete={setup ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required minLength={setup ? 8 : 1} />
+        <PasswordInput id="pw" autoComplete={setup ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required minLength={setup ? 8 : 1} />
         {setup && (
           <>
             <label htmlFor="pw2">{T("Passwort wiederholen", "Repeat password")}</label>
-            <input id="pw2" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required minLength={8} />
+            <PasswordInput id="pw2" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required minLength={8} />
             <p className="hint">
               {T(
                 "Mindestens 8 Zeichen. Wer dieses Passwort kennt, kann Apps installieren und das Gerät neu starten.",

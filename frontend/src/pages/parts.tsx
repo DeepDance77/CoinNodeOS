@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { InputHTMLAttributes, useState } from "react";
 import { T } from "../i18n";
 
 export function AppIcon({ src, name }: { src: string | null; name: string }) {
@@ -26,4 +26,28 @@ export function StatusLabel({ status }: { status: string }) {
   };
   const [text, cls] = labels[status] ?? labels.unknown;
   return <span className={`status ${cls}`}>● {text}</span>;
+}
+
+/** Passwortfeld mit Auge-Knopf zum Anzeigen und Verbergen. */
+export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const [show, setShow] = useState(false);
+  return (
+    <span className="pw-field">
+      <input {...props} type={show ? "text" : "password"} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+      <button
+        type="button"
+        className="pw-eye"
+        onClick={() => setShow(!show)}
+        aria-pressed={show}
+        aria-label={show ? T("Passwort verbergen", "Hide password") : T("Passwort anzeigen", "Show password")}
+        title={show ? T("Passwort verbergen", "Hide password") : T("Passwort anzeigen", "Show password")}
+      >
+        {show ? (
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c5 0 9 4.5 10 7-.4 1-1.3 2.4-2.6 3.7M6.5 6.6C4.4 8 2.9 10 2 12c1 2.5 5 7 10 7 1.8 0 3.4-.6 4.8-1.4M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        ) : (
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2" d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" strokeWidth="2"/></svg>
+        )}
+      </button>
+    </span>
+  );
 }
