@@ -1,3 +1,3 @@
 """coinnoded: der Hintergrunddienst von CoinNodeOS (Weboberfläche und API)."""
 
-VERSION = "0.4.1"
+VERSION = "0.4.2"

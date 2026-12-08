@@ -7,7 +7,7 @@ cp -a "$T/image/rootfs/." /
 chmod 755 /usr/local/sbin/coinnodeos-*
 systemctl daemon-reload
 NEED=()
-for p in rsync gdisk parted e2fsprogs exfatprogs dosfstools jq network-manager wpasupplicant iw rfkill cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0; do
+for p in rsync gdisk parted e2fsprogs exfatprogs dosfstools jq network-manager wpasupplicant iw rfkill cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0 keyboard-configuration console-setup; do
   dpkg -s "$p" >/dev/null 2>&1 || NEED+=("$p")
 done
 if [ "${#NEED[@]}" -gt 0 ]; then
@@ -15,5 +15,10 @@ if [ "${#NEED[@]}" -gt 0 ]; then
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${NEED[@]}"
 fi
 /usr/local/sbin/coinnodeos-kiosk-user
+# Deutsche Tastatur, wenn noch keine oder die englische Vorgabe eingestellt ist
+if ! grep -qs '^XKBLAYOUT=' /etc/default/keyboard || grep -qsE '^XKBLAYOUT="?(us|gb)"?$' /etc/default/keyboard; then
+  printf 'XKBMODEL="pc105"\nXKBLAYOUT="de"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' > /etc/default/keyboard
+  setupcon -k --force 2>/dev/null || true
+fi
 if systemctl is-enabled -q coinnodeos-kiosk.service 2>/dev/null; then systemctl restart --no-block coinnodeos-kiosk.service || true; fi
 echo "Systemdateien von $(cat "$T/VERSION") übernommen"

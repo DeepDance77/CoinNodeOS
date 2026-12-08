@@ -40,6 +40,14 @@ systemctl enable docker.service containerd.service tailscaled.service avahi-daem
 systemctl disable coinnodeos-kiosk.service 2>/dev/null || true   # Kiosk ab Werk aus
 # Benutzer für den Kiosk: Zugriff auf Grafik und Eingabe
 /usr/local/sbin/coinnodeos-kiosk-user
+# Deutsche Tastatur am Gerät (Textkonsole und Kiosk)
+cat > /etc/default/keyboard <<'KB'
+XKBMODEL="pc105"
+XKBLAYOUT="de"
+XKBVARIANT=""
+XKBOPTIONS=""
+BACKSPACE="guess"
+KB
 
 if [ "$TARGET" = pi ]; then
   # 4-KB-Kernel: das offizielle eCash-Programm (jemalloc) stürzt mit den 16-KB-Seiten des Pi-5-Kernels ab.

@@ -88,6 +88,13 @@ auto_install() {
 
 [ -f "$AUTO" ] && auto_install
 
+# Warten, bis der Start durch ist, dann keine Startmeldungen mehr über das Fenster schreiben lassen
+for _ in $(seq 1 60); do
+	case "$(systemctl is-system-running 2>/dev/null)" in starting|initializing) sleep 1 ;; *) break ;; esac
+done
+kill -s RTMIN+21 1 2>/dev/null || true
+printf '\033c'
+
 while true; do
 	choice="$(whiptail --title "$TITLE" --nocancel --menu "Willkommen. Dieser USB-Stick installiert CoinNodeOS auf eine Festplatte in diesem PC.\n\nDabei wird die ausgewählte Festplatte komplett gelöscht." 16 74 3 \
 		install "CoinNodeOS auf eine Festplatte installieren" \

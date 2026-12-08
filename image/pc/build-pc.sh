@@ -49,7 +49,7 @@ apt-get update
 apt-get install -y --no-install-recommends linux-image-amd64 initramfs-tools firmware-linux-free firmware-realtek \
   systemd-resolved openssh-server sudo locales tzdata less nano cloud-guest-utils gdisk fdisk e2fsprogs \
   firmware-iwlwifi firmware-atheros firmware-brcm80211 firmware-misc-nonfree firmware-libertas wireless-regdb \
-  firmware-amd-graphics firmware-intel-graphics firmware-intel-misc \
+  firmware-amd-graphics firmware-intel-graphics firmware-intel-misc console-setup keyboard-configuration \
   iputils-ping kmod netbase
 echo "de_DE.UTF-8 UTF-8" > /etc/locale.gen; echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen; locale-gen
 echo LANG=de_DE.UTF-8 > /etc/default/locale
