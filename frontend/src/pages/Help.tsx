@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { T } from "../i18n";
-import { DISCORD_URL, GITHUB_ISSUES_URL } from "../support";
+import { DISCORD_ADMIN, DISCORD_URL, GITHUB_ISSUES_URL } from "../support";
 
 async function copyText(text: string): Promise<boolean> {
   // Im Heimnetz läuft die Seite über http; dort gibt es navigator.clipboard oft nicht.
@@ -77,7 +77,8 @@ export function HelpSection() {
       </div>
       {msg && <p className="success">{msg}</p>}
       {report && <pre className="log tall">{report}</pre>}
-      <p className="hint">{T("Niemand vom Support fragt dich nach Passwörtern, Seeds oder privaten Schlüsseln. Wer das tut, ist ein Betrüger.", "Nobody from support will ever ask for passwords, seeds or private keys. Anyone who does is a scammer.")}</p>
+      <p className="hint">{T("Niemand vom Support fragt dich nach Passwörtern, Seeds oder privaten Schlüsseln. Wer das tut, ist ein Betrüger.", "Nobody from support will ever ask for passwords, seeds or private keys. Anyone who does is a scammer.")}{" "}
+        {T(`Der einzige Admin im Discord heißt ${DISCORD_ADMIN}. Prüfe den Namen genau.`, `The only admin on Discord is ${DISCORD_ADMIN}. Check the name carefully.`)}</p>
     </section>
   );
 }
