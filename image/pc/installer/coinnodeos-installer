@@ -73,6 +73,7 @@ install_to() {
 auto_install() {
 	local disk
 	disk="$(tr -d '[:space:]' < "$AUTO")"
+	dmesg -n 4 2>/dev/null || true   # ohne Bildschirm: Meldungen sollen auf der seriellen Konsole erscheinen
 	log() { echo "$1"; echo "<2>coinnodeos-installer: $1" > /dev/kmsg 2>/dev/null; }
 	log "Automatische Installation auf $disk"
 	if [ -b "$disk" ] && [ "$disk" != "$(boot_disk)" ] && write_image "$disk" auto; then
