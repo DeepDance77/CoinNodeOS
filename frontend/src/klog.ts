@@ -26,7 +26,44 @@ export function installKioskLogging() {
   klog(`Seite geladen: ${location.href} | ${navigator.userAgent} | Sprache ${navigator.language}`);
   window.addEventListener("error", (e) => klog(`Fehler: ${e.message} ${e.filename}:${e.lineno}`));
   window.addEventListener("unhandledrejection", (e) => klog(`Fehler (Promise): ${String(e.reason)}`));
-  for (const type of ["pointerdown", "mousedown", "click"]) {
+  for (const type of ["pointerdown", "pointerup", "click"]) {
     document.addEventListener(type, (e) => klog(`${type} auf ${describe(e.target)}`), true);
   }
+  installClickFallback();
+}
+
+// Der Kiosk-Browser meldet bei manchen Mäusen nur das Drücken, aber keinen Klick. Dann bleiben Knöpfe ohne
+// Wirkung. Kommt nach dem Drücken kein Klick, löst die Seite ihn selbst aus.
+const CLICKABLE = 'button, a[href], [role="button"], summary, label, input[type="checkbox"], input[type="radio"], input[type="submit"]';
+
+function installClickFallback() {
+  let pending: { el: HTMLElement; timer: number } | null = null;
+  const cancel = () => {
+    if (pending) window.clearTimeout(pending.timer);
+    pending = null;
+  };
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (e.button !== 0) return;
+      const el = (e.target as Element | null)?.closest?.(CLICKABLE) as HTMLElement | null;
+      cancel();
+      if (!el || (el as HTMLButtonElement).disabled) return;
+      const timer = window.setTimeout(() => {
+        if (pending?.el !== el) return;
+        pending = null;
+        klog(`Klick ersetzt auf ${describe(el)}`);
+        el.click();
+      }, 350);
+      pending = { el, timer };
+    },
+    true,
+  );
+  document.addEventListener(
+    "click",
+    (e) => {
+      if (pending && e.isTrusted && pending.el.contains(e.target as Node)) cancel();
+    },
+    true,
+  );
 }
