@@ -21,6 +21,12 @@ Jeder Miner meldet sich direkt bei der Node an, die er minen soll, zum Beispiel 
 
 **Status:** Version 0.4, Beta.
 
+## Hilfe und Support
+
+Fragen und Probleme gerne im [CoinNodeOS-Discord](https://discord.gg/Bw8VhQfkSX). Der einzige Admin dort heißt **DeepDance1977**. Niemand vom Team fragt dich nach Passwörtern, Seed-Phrasen oder Geld.
+
+Fehler im Programm kannst du auch als [Issue auf GitHub](../../issues) melden.
+
 ## Installation
 
 Die fertigen Images liegen unter [Releases](../../releases).
