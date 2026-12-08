@@ -33,6 +33,7 @@ ln -sfn "versions/$V" /opt/coinnodeos/current
 python3 -m venv /opt/coinnodeos/venv
 /opt/coinnodeos/venv/bin/pip install --no-cache-dir -r /opt/coinnodeos/current/backend/requirements.txt
 cp -a "$SRC/image/rootfs/." /
+chmod 755 /usr/local/sbin/coinnodeos-*   # Ausführungsrechte gehen über Build-Artefakte verloren
 chmod 700 /var/lib/coinnodeos
 
 systemctl enable docker.service containerd.service tailscaled.service avahi-daemon.service coinnoded.service NetworkManager.service

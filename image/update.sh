@@ -4,6 +4,7 @@
 set -euo pipefail
 T="${1:?Versionsordner}"
 cp -a "$T/image/rootfs/." /
+chmod 755 /usr/local/sbin/coinnodeos-*
 systemctl daemon-reload
 NEED=()
 for p in rsync gdisk parted e2fsprogs exfatprogs dosfstools jq network-manager wpasupplicant iw rfkill cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0; do
