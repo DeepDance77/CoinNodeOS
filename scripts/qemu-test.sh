@@ -76,5 +76,11 @@ s = socket.socket(socket.AF_UNIX); s.connect("/tmp/qmon"); time.sleep(0.5); s.re
 s.sendall(b"screendump /tmp/kiosk.ppm\n"); time.sleep(2); s.close()
 PY
   ls -la /tmp/kiosk.ppm || true
+  python3 - <<'PY' || true
+d = open("/tmp/kiosk.ppm", "rb").read()
+px = d[d.index(b"255\n") + 4:]
+print("Kiosk-Bild: verschiedene Farbwerte", len(set(px[i:i + 3] for i in range(0, len(px), 3 * 97))))
+PY
+  curl -fs "${C[@]}" "$B/api/diagnostics" | sed -n '/^Kiosk/,$p' || true
 fi
 echo "Funktionstest bestanden"

@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 import time
 
-from . import VERSION, apps, config, storage, system
+from . import VERSION, apps, config, kiosk, storage, system
 from .run import run
 
 SECRET_RE = re.compile(r"(password|passwort|token|secret|key|psk)\s*[=:]\s*\S+", re.I)
@@ -43,6 +43,10 @@ def report() -> str:
     r = run(["journalctl", "-u", "coinnoded", "-p", "warning", "-n", "30", "--no-pager", "-o", "short-iso"], timeout=15)
     if r.ok and r.out.strip():
         lines += ["", "Letzte Warnungen von coinnoded:", r.out.strip()[-6000:]]
+    if kiosk.status().get("enabled"):
+        r = run(["journalctl", "-u", "coinnodeos-kiosk", "-b", "-n", "40", "--no-pager", "-o", "short-iso"], timeout=15)
+        if r.ok and r.out.strip():
+            lines += ["", "Kiosk (letzte Meldungen):", r.out.strip()[-6000:]]
     r = run(["systemctl", "--failed", "--no-legend", "--plain"], timeout=10)
     if r.ok and r.out.strip():
         lines += ["", "Fehlgeschlagene Dienste:", r.out.strip()]

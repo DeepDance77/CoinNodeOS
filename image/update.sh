@@ -6,7 +6,7 @@ T="${1:?Versionsordner}"
 cp -a "$T/image/rootfs/." /
 systemctl daemon-reload
 NEED=()
-for p in rsync gdisk parted e2fsprogs exfatprogs dosfstools jq network-manager wpasupplicant iw rfkill cage cog fonts-dejavu-core; do
+for p in rsync gdisk parted e2fsprogs exfatprogs dosfstools jq network-manager wpasupplicant iw rfkill cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0; do
   dpkg -s "$p" >/dev/null 2>&1 || NEED+=("$p")
 done
 if [ "${#NEED[@]}" -gt 0 ]; then

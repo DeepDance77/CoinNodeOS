@@ -13,7 +13,7 @@ apt-get update
 apt-get install -y --no-install-recommends ca-certificates curl gnupg git python3 python3-venv avahi-daemon iproute2 jq \
   rsync gdisk parted e2fsprogs exfatprogs dosfstools \
   network-manager wpasupplicant iw rfkill \
-  cage cog fonts-dejavu-core
+  cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0
 
 # Docker (offizielles Repository) und Tailscale (offizielles Repository)
 install -m 0755 -d /etc/apt/keyrings
