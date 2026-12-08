@@ -7,7 +7,7 @@ cp -a "$T/image/rootfs/." /
 chmod 755 /usr/local/sbin/coinnodeos-*
 systemctl daemon-reload
 NEED=()
-for p in rsync gdisk parted e2fsprogs exfatprogs dosfstools jq network-manager wpasupplicant iw rfkill cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0 keyboard-configuration console-setup; do
+for p in rsync gdisk parted e2fsprogs exfatprogs dosfstools jq network-manager wpasupplicant iw rfkill cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0 keyboard-configuration console-setup xcursor-themes; do
   dpkg -s "$p" >/dev/null 2>&1 || NEED+=("$p")
 done
 if [ "${#NEED[@]}" -gt 0 ]; then

@@ -9,5 +9,9 @@ fi
 XKBLAYOUT=de; XKBVARIANT=""; XKBMODEL=pc105; XKBOPTIONS=""
 [ -r /etc/default/keyboard ] && . /etc/default/keyboard
 export XKB_DEFAULT_LAYOUT="$XKBLAYOUT" XKB_DEFAULT_VARIANT="$XKBVARIANT" XKB_DEFAULT_MODEL="$XKBMODEL" XKB_DEFAULT_OPTIONS="$XKBOPTIONS"
+# Die Oberfläche startet im Kiosk auf Deutsch (umschaltbar oben rechts)
+export LANG=de_DE.UTF-8 LANGUAGE=de
+# Sichtbarer Mauszeiger
+export XCURSOR_THEME=whiteglass XCURSOR_SIZE=32
 for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1/ && break; sleep 1; done
 exec /usr/bin/cage -s -- /usr/bin/cog http://127.0.0.1/

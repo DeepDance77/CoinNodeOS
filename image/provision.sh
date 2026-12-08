@@ -13,7 +13,7 @@ apt-get update
 apt-get install -y --no-install-recommends ca-certificates curl gnupg git python3 python3-venv avahi-daemon iproute2 jq \
   rsync gdisk parted e2fsprogs exfatprogs dosfstools \
   network-manager wpasupplicant iw rfkill \
-  cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0
+  cage cog fonts-dejavu-core libpam-systemd dbus-user-session libgl1-mesa-dri libegl-mesa0 xcursor-themes
 
 # Docker (offizielles Repository) und Tailscale (offizielles Repository)
 install -m 0755 -d /etc/apt/keyrings
@@ -40,6 +40,12 @@ systemctl enable docker.service containerd.service tailscaled.service avahi-daem
 systemctl disable coinnodeos-kiosk.service 2>/dev/null || true   # Kiosk ab Werk aus
 # Benutzer für den Kiosk: Zugriff auf Grafik und Eingabe
 /usr/local/sbin/coinnodeos-kiosk-user
+# Deutsche Sprachumgebung muss vorhanden sein (für den Kiosk)
+if [ -f /etc/locale.gen ] && command -v locale-gen >/dev/null; then
+  sed -i 's/^# *de_DE.UTF-8 UTF-8/de_DE.UTF-8 UTF-8/' /etc/locale.gen
+  grep -q '^de_DE.UTF-8' /etc/locale.gen || echo 'de_DE.UTF-8 UTF-8' >> /etc/locale.gen
+  locale-gen
+fi
 # Deutsche Tastatur am Gerät (Textkonsole und Kiosk)
 cat > /etc/default/keyboard <<'KB'
 XKBMODEL="pc105"
