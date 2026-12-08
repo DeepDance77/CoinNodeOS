@@ -3,7 +3,7 @@ CoinNodeOS (Beta)
 **Neu in 0.4.1**
 - PC: Startmeldungen sind sichtbar, damit man bei Problemen sieht, wo der Start hängt.
 - PC: neuer Eintrag im Startmenü „sicherer Grafikmodus“ für Monitore, die schwarz bleiben.
-- PC: Grafik-Firmware für Intel und AMD ergänzt.
+- PC: Grafik-Firmware für Intel und AMD ergänzt. Der NVIDIA-Treiber nouveau ist abgeschaltet, weil er manche PCs beim Start hängen lässt.
 - Hilfe: Knopf „Zum Discord“ mit der Einladung zum CoinNodeOS-Server.
 - Kiosk läuft mit eigenem Benutzer ohne Admin-Rechte.
 
