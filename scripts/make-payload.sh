@@ -9,5 +9,5 @@ cp -a backend/coinnoded backend/requirements.txt "$OUT/backend/"
 find "$OUT/backend" -name __pycache__ -prune -exec rm -rf {} +
 cp -a frontend/dist "$OUT/web"
 mkdir -p "$OUT/image"
-cp -a image/provision.sh image/rootfs "$OUT/image/"
+cp -a image/provision.sh image/update.sh image/rootfs "$OUT/image/"
 echo "Payload in $OUT"

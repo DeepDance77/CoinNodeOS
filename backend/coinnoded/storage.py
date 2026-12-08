@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 
 from . import config
+from .i18n import L
 from .run import run
 
 MOUNT_BASE = Path(os.environ.get("COINNODEOS_MOUNTS", "/mnt/coinnodeos"))
@@ -33,7 +34,7 @@ class StorageError(Exception):
 def _lsblk() -> list[dict]:
     r = run(["lsblk", "-J", "-b", "-o", "NAME,PATH,PKNAME,SIZE,TYPE,FSTYPE,LABEL,UUID,MOUNTPOINT,TRAN,MODEL,VENDOR,RM,RO"], timeout=15)
     if not r.ok:
-        raise StorageError("Laufwerke lassen sich nicht auflisten: " + r.err.strip()[:200])
+        raise StorageError(L("Laufwerke lassen sich nicht auflisten: ", "Cannot list drives: ") + r.err.strip()[:200])
     return json.loads(r.out).get("blockdevices", [])
 
 
@@ -68,7 +69,7 @@ def _usage(path: str) -> dict | None:
 
 def mount_point(uuid: str) -> Path:
     if not UUID_RE.match(uuid):
-        raise StorageError("Ungültige Kennung.")
+        raise StorageError(L("Ungültige Kennung.", "Invalid ID."))
     return MOUNT_BASE / uuid
 
 
@@ -92,6 +93,7 @@ def drives() -> list[dict]:
                 "uuid": uuid, "mountpoint": mp, "usage": _usage(mp) if mp else None,
                 "managed": bool(uuid and uuid in known), "auto_mount": bool(uuid and known.get(uuid, {}).get("auto_mount")),
                 "supported": (p.get("fstype") or "") in SUPPORTED, "posix": (p.get("fstype") or "") in POSIX_FS,
+                "apps": apps_on(uuid) if uuid and UUID_RE.match(uuid) else [],
             })
         out.append({
             "path": disk["path"], "size": int(disk.get("size") or 0),
@@ -107,7 +109,7 @@ def find_partition(uuid: str) -> tuple[dict, dict]:
         for p in disk["partitions"]:
             if p["uuid"] == uuid:
                 return disk, p
-    raise StorageError("Laufwerk nicht gefunden. Ist es angeschlossen?")
+    raise StorageError(L("Laufwerk nicht gefunden. Ist es angeschlossen?", "Drive not found. Is it connected?"))
 
 
 def _fs_options(fstype: str) -> tuple[str, str]:
@@ -153,10 +155,10 @@ def is_mounted(uuid: str) -> bool:
 def mount(uuid: str, auto_mount: bool = True) -> dict:
     disk, part = find_partition(uuid)
     if disk["system"]:
-        raise StorageError("Das ist das Systemlaufwerk.")
+        raise StorageError(L("Das ist das Systemlaufwerk.", "That is the system drive."))
     fstype = part["fstype"] or ""
     if fstype not in SUPPORTED:
-        raise StorageError(f"Das Dateisystem „{fstype or 'unbekannt'}“ wird nicht unterstützt. Formatiere das Laufwerk zuerst.")
+        raise StorageError(L(f"Das Dateisystem „{fstype or 'unbekannt'}“ wird nicht unterstützt. Formatiere das Laufwerk zuerst.", f"The file system \"{fstype or 'unknown'}\" is not supported. Format the drive first."))
     if part["mountpoint"] and part["mountpoint"] != str(mount_point(uuid)):
         run(["umount", part["path"]], timeout=60)
     mp = mount_point(uuid)
@@ -171,7 +173,7 @@ def mount(uuid: str, auto_mount: bool = True) -> dict:
         fs, opts = _fs_options(fstype)
         r = run(["mount", "-t", fs, "-o", opts.replace("nofail,", "").replace(",x-systemd.device-timeout=10s", ""), f"UUID={uuid}", str(mp)], timeout=120)
         if not r.ok:
-            raise StorageError("Einbinden fehlgeschlagen: " + (r.err or r.out).strip()[:300])
+            raise StorageError(L("Einbinden fehlgeschlagen: ", "Mounting failed: ") + (r.err or r.out).strip()[:300])
     if fstype in POSIX_FS:
         run(["chown", "1000:1000", str(mp)], timeout=10)
     return {"uuid": uuid, "mountpoint": str(mp)}
@@ -185,13 +187,13 @@ def apps_on(uuid: str) -> list[str]:
 def unmount(uuid: str, forget: bool = False) -> None:
     using = apps_on(uuid)
     if using:
-        raise StorageError("Auf diesem Laufwerk liegen Daten von " + ", ".join(using) + ". Verschiebe oder entferne diese Apps zuerst.")
+        raise StorageError(L("Auf diesem Laufwerk liegen Daten von ", "This drive holds data of ") + ", ".join(using) + L(". Verschiebe oder entferne diese Apps zuerst.", ". Move or remove these apps first."))
     mp = mount_point(uuid)
     run(["sync"], timeout=300)
     if os.path.ismount(mp):
         r = run(["umount", str(mp)], timeout=120)
         if not r.ok:
-            raise StorageError("Auswerfen fehlgeschlagen, das Laufwerk wird noch benutzt: " + (r.err or r.out).strip()[:200])
+            raise StorageError(L("Auswerfen fehlgeschlagen, das Laufwerk wird noch benutzt: ", "Eject failed, the drive is still in use: ") + (r.err or r.out).strip()[:200])
 
     def rec(d):
         drv = d.setdefault("drives", {})
@@ -212,25 +214,25 @@ def unmount(uuid: str, forget: bool = False) -> None:
 def format_disk(path: str, label: str, confirm: str, log=print) -> dict:
     """Löscht ein ganzes Laufwerk und legt eine ext4-Partition an. confirm muss der Gerätename sein."""
     if not DEV_RE.match(path) or confirm != path:
-        raise StorageError("Zur Bestätigung muss der Gerätename genau eingegeben werden.")
+        raise StorageError(L("Zur Bestätigung muss der Gerätename genau eingegeben werden.", "To confirm, type the device name exactly."))
     if not LABEL_RE.match(label):
-        raise StorageError("Name: 1 bis 16 Zeichen, nur Buchstaben, Ziffern, - und _.")
+        raise StorageError(L("Name: 1 bis 16 Zeichen, nur Buchstaben, Ziffern, - und _.", "Name: 1 to 16 characters, only letters, digits, - and _."))
     disk = next((d for d in drives() if d["path"] == path), None)
     if not disk:
-        raise StorageError("Laufwerk nicht gefunden.")
+        raise StorageError(L("Laufwerk nicht gefunden.", "Drive not found."))
     if disk["system"]:
-        raise StorageError("Das Systemlaufwerk kann nicht formatiert werden.")
+        raise StorageError(L("Das Systemlaufwerk kann nicht formatiert werden.", "The system drive cannot be formatted."))
     for p in disk["partitions"]:
         if p["uuid"] and apps_on(p["uuid"]):
-            raise StorageError("Auf diesem Laufwerk liegen noch App-Daten.")
+            raise StorageError(L("Auf diesem Laufwerk liegen noch App-Daten.", "This drive still holds app data."))
     for p in disk["partitions"]:
         if p["mountpoint"]:
             r = run(["umount", p["path"]], timeout=120)
             if not r.ok:
-                raise StorageError(f"{p['path']} lässt sich nicht aushängen.")
+                raise StorageError(L(f"{p['path']} lässt sich nicht aushängen.", f"{p['path']} cannot be unmounted."))
         if p["uuid"]:
             config.update(lambda d, u=p["uuid"]: d.setdefault("drives", {}).pop(u, None))
-    log(f"Lösche {path}")
+    log(L(f"Lösche {path}", f"Wiping {path}"))
     steps = [
         ["wipefs", "-a", path],
         ["sgdisk", "--zap-all", path],
@@ -241,18 +243,18 @@ def format_disk(path: str, label: str, confirm: str, log=print) -> dict:
     for cmd in steps:
         r = run(cmd, timeout=120)
         if not r.ok and cmd[0] not in ("partprobe", "udevadm"):
-            raise StorageError(f"{cmd[0]} ist fehlgeschlagen: " + (r.err or r.out).strip()[:200])
+            raise StorageError(L(f"{cmd[0]} ist fehlgeschlagen: ", f"{cmd[0]} failed: ") + (r.err or r.out).strip()[:200])
     part = f"{path}p1" if path[-1].isdigit() else f"{path}1"
-    log(f"Lege Dateisystem auf {part} an")
+    log(L(f"Lege Dateisystem auf {part} an", f"Creating file system on {part}"))
     r = run(["mkfs.ext4", "-F", "-L", label, part], timeout=1800)
     if not r.ok:
-        raise StorageError("Formatieren fehlgeschlagen: " + (r.err or r.out).strip()[-300:])
+        raise StorageError(L("Formatieren fehlgeschlagen: ", "Formatting failed: ") + (r.err or r.out).strip()[-300:])
     run(["udevadm", "settle"], timeout=60)
     r = run(["blkid", "-s", "UUID", "-o", "value", part], timeout=20)
     uuid = r.out.strip()
     if not uuid:
-        raise StorageError("Das neue Dateisystem wurde nicht gefunden.")
-    log("Binde das Laufwerk ein")
+        raise StorageError(L("Das neue Dateisystem wurde nicht gefunden.", "The new file system was not found."))
+    log(L("Binde das Laufwerk ein", "Mounting the drive"))
     _write_fstab()
     return mount(uuid)
 

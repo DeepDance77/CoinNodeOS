@@ -4,16 +4,19 @@
 
 Ein schlankes Linux-System für Coin-Nodes, gemacht für den **Raspberry Pi 5 (8 GB)** und normale **PCs**. Es ist eine reine Weboberfläche:
 
+- Flotten-Übersicht: Gesamt-Hashrate und jeder Miner (Hashrate, Temperatur, Leistung, Shares, beste Difficulty) aus den Pool-Apps und von Bitaxe/NerdQAxe
 - Apps und Nodes aus App-Stores installieren (Umbrel-Format, z. B. der [DeepDance Solo Pools Store](https://github.com/DeepDance77/deepdance-solo-pools-store))
 - Auslastung sehen: CPU, RAM, Temperatur, Drosselung und Unterspannung beim Pi, Speicher, Netzwerk, RAM pro App
 - Externe Laufwerke einbinden (USB-Stick, USB-SSD, Festplatte) und Node-Daten darauf auslagern
 - Node-Backup auf einen Stick und Wiederherstellung auf einem anderen CoinNodeOS, ohne neu zu synchronisieren
 - Fernzugriff mit Tailscale
-- Login mit Passwort
+- Login mit Passwort, Oberfläche auf Deutsch und Englisch
+- SSH-Zugang in den Einstellungen (an/aus, Passwort, Schlüssel)
+- Updates für CoinNodeOS (auch zurück auf ältere Versionen), Apps und Debian-Pakete, immer mit Rückfrage
 
 Jeder Miner meldet sich direkt bei der Node an, die er minen soll, zum Beispiel `stratum+tcp://<IP-des-Pi>:9876` für Peercoin.
 
-**Status:** Version 0.2, Beta.
+**Status:** Version 0.3, Beta.
 
 ## Installation
 

@@ -40,13 +40,33 @@ jobs:
       - name: Versionsnummer prüfen
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "v$(cat VERSION)" = "${GITHUB_REF_NAME}"
-      - name: Payload zusammenstellen
-        run: scripts/make-payload.sh build/payload
+      - name: Payload und Update-Paket zusammenstellen
+        run: |
+          scripts/make-payload.sh build/payload
+          V="$(cat VERSION)"; mkdir -p build/update
+          tar -czf "build/update/coinnodeos-$V-update.tar.gz" -C build/payload .
+          (cd build/update && sha256sum "coinnodeos-$V-update.tar.gz" > "coinnodeos-$V-update.tar.gz.sha256")
+          echo "VERSION=$V" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
           name: payload
           path: build/payload
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update-package
+          path: build/update
+          retention-days: 7
+      - name: Update-Paket an Release anhängen
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          files: build/update/*
+          name: CoinNodeOS v${{ env.VERSION }}
+          prerelease: true
+          body_path: docs/release-notes.md
 
   pi:
     name: Image Raspberry Pi
@@ -99,12 +119,13 @@ jobs:
           sudo mount "${LOOP}p1" /mnt/boot/firmware
           set -x
           test -x /mnt/opt/coinnodeos/venv/bin/python
-          test -f /mnt/opt/coinnodeos/web/index.html
+          test -f /mnt/opt/coinnodeos/current/web/index.html
+          test -L /mnt/opt/coinnodeos/current
           test -L /mnt/etc/systemd/system/multi-user.target.wants/coinnoded.service
           test -x /mnt/usr/bin/docker && test -x /mnt/usr/bin/tailscale
           grep -q '^kernel=kernel8.img' /mnt/boot/firmware/config.txt
           grep -q 'cgroup_enable=memory' /mnt/boot/firmware/cmdline.txt
-          sudo chroot /mnt /opt/coinnodeos/venv/bin/python -c "import sys; sys.path.insert(0, '/opt/coinnodeos/backend'); import coinnoded.main; print('coinnoded ok')"
+          sudo chroot /mnt /opt/coinnodeos/venv/bin/python -c "import sys; sys.path.insert(0, '/opt/coinnodeos/current/backend'); import coinnoded.main; print('coinnoded ok')"
           grep coinnode /mnt/etc/group | grep docker
           sudo umount /mnt/boot/firmware /mnt; sudo losetup -d "$LOOP"
       - uses: actions/upload-artifact@v4

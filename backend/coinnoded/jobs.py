@@ -5,6 +5,8 @@ import threading
 import time
 import uuid
 
+from .i18n import LANG, L
+
 _jobs: dict[str, dict] = {}
 _busy: set[str] = set()
 _lock = threading.Lock()
@@ -19,7 +21,7 @@ def start(kind: str, target: str, fn) -> dict:
     """fn(log) erledigt die Arbeit; log(text) hängt eine Zeile an. Pro Ziel läuft nur eine Aufgabe."""
     with _lock:
         if target in _busy:
-            raise Busy(f"Für {target} läuft schon eine Aufgabe.")
+            raise Busy(L(f"Für {target} läuft schon eine Aufgabe.", f"A task is already running for {target}."))
         _busy.add(target)
         job = {"id": uuid.uuid4().hex[:12], "kind": kind, "target": target, "state": "running",
                "log": [], "error": None, "started": time.time(), "finished": None}
@@ -34,7 +36,10 @@ def start(kind: str, target: str, fn) -> dict:
             job["log"].extend(line for line in text.splitlines() if line.strip())
             del job["log"][:-200]
 
+    lang = LANG.get()
+
     def runner():
+        LANG.set(lang)
         try:
             fn(log)
             state, err = "done", None

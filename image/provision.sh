@@ -22,14 +22,14 @@ curl -fsSL "https://pkgs.tailscale.com/stable/debian/$CODENAME.tailscale-keyring
 apt-get update
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin tailscale
 
-# CoinNodeOS selbst
+# CoinNodeOS selbst: /opt/coinnodeos/versions/<version>, "current" zeigt auf die aktive Version (für Updates und Rückweg)
+V="$(cat "$SRC/VERSION")"
 rm -rf /opt/coinnodeos
-install -d /opt/coinnodeos /var/lib/coinnodeos
-cp -a "$SRC/backend" /opt/coinnodeos/backend
-cp -a "$SRC/web" /opt/coinnodeos/web
-cp "$SRC/VERSION" /opt/coinnodeos/VERSION
+install -d "/opt/coinnodeos/versions/$V" /var/lib/coinnodeos
+cp -a "$SRC/backend" "$SRC/web" "$SRC/image" "$SRC/VERSION" "/opt/coinnodeos/versions/$V/"
+ln -sfn "versions/$V" /opt/coinnodeos/current
 python3 -m venv /opt/coinnodeos/venv
-/opt/coinnodeos/venv/bin/pip install --no-cache-dir -r /opt/coinnodeos/backend/requirements.txt
+/opt/coinnodeos/venv/bin/pip install --no-cache-dir -r /opt/coinnodeos/current/backend/requirements.txt
 cp -a "$SRC/image/rootfs/." /
 chmod 700 /var/lib/coinnodeos
 
@@ -50,4 +50,4 @@ fi
 
 apt-get clean
 rm -rf /var/lib/apt/lists/* "$SRC"
-echo "CoinNodeOS $(cat /opt/coinnodeos/VERSION) eingerichtet ($TARGET)"
+echo "CoinNodeOS $V eingerichtet ($TARGET)"

@@ -1,5 +1,12 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.3.0**
+- Flotten-Übersicht auf der Startseite: Gesamt-Hashrate, Hashrate pro Pool und jeder Miner mit Temperatur, Leistung, J/TH, Lüfter, Shares und bester Difficulty.
+- Deutsch und Englisch mit Umschalter.
+- SSH in den Einstellungen: an/aus, Passwort, Schlüssel, Anmeldung per Passwort an/aus.
+- Update-Bereich: neue CoinNodeOS-Versionen installieren oder auf eine ältere zurückgehen, App-Updates und Debian-Pakete. CoinNodeOS fragt vor jeder Installation.
+- Hinweis: Updates aus der Oberfläche gehen ab 0.3. Wer 0.2 oder älter hat, spielt einmal das neue Image auf.
+
 **Neu in 0.2.0**
 - Speicher & Backup: externe Laufwerke einbinden, auswerfen, formatieren; Node-Daten auf eine USB-SSD auslagern.
 - Node-Backup auf einen Stick und Wiederherstellung auf einem anderen CoinNodeOS, ohne neu zu synchronisieren.

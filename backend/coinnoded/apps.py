@@ -17,6 +17,7 @@ from pathlib import Path
 import yaml
 
 from . import config, stores
+from .i18n import L
 from .run import run
 
 COMPOSE_FILE = "docker-compose.yml"
@@ -28,7 +29,7 @@ class AppError(Exception):
 
 def _check_id(app_id: str) -> None:
     if not stores.ID_RE.match(app_id):
-        raise AppError("Ungültige App-ID.")
+        raise AppError(L("Ungültige App-ID.", "Invalid app ID."))
 
 
 def app_path(app_id: str) -> Path:
@@ -42,7 +43,7 @@ def default_data_path(app_id: str) -> Path:
     if root:
         from . import storage
         if not storage.is_mounted(root):
-            raise AppError("Das Laufwerk für App-Daten ist nicht eingebunden. Schließe es an oder ändere den Speicherort.")
+            raise AppError(L("Das Laufwerk für App-Daten ist nicht eingebunden. Schließe es an oder ändere den Speicherort.", "The drive for app data is not mounted. Connect it or change the storage location."))
         return storage.mount_point(root) / "coinnodeos-app-data" / app_id
     return config.app_data_dir() / app_id
 
@@ -89,7 +90,7 @@ def _compose(app_id: str, *args: str, timeout: float = 1800, log=print) -> None:
     log(r.out)
     log(r.err)
     if not r.ok:
-        raise AppError(f"docker compose {' '.join(args)} ist fehlgeschlagen: {(r.err or r.out).strip()[-400:]}")
+        raise AppError(L(f"docker compose {' '.join(args)} ist fehlgeschlagen: {(r.err or r.out).strip()[-400:]}", f"docker compose {' '.join(args)} failed: {(r.err or r.out).strip()[-400:]}"))
 
 
 def prepare_compose(src: Path) -> str:
@@ -122,11 +123,11 @@ def install(app_id: str, log=print) -> None:
     """Installiert oder aktualisiert eine App aus dem Store. Die Daten der App bleiben dabei erhalten."""
     src = stores.find_app(app_id)
     if not src:
-        raise AppError("Die App ist in keinem eingetragenen Store.")
+        raise AppError(L("Die App ist in keinem eingetragenen Store.", "The app is not in any added store."))
     info = stores.read_app(src, src.parent.name)
     conflicts = port_conflicts(app_id, info["ports"])
     if conflicts:
-        raise AppError("Port belegt: " + "; ".join(conflicts) + ". Stoppe oder entferne die andere App zuerst.")
+        raise AppError(L("Port belegt: ", "Port in use: ") + "; ".join(conflicts) + L(". Stoppe oder entferne die andere App zuerst.", ". Stop or remove the other app first."))
     dest = app_path(app_id)
     staging = dest.with_name(dest.name + ".new")
     shutil.rmtree(staging, ignore_errors=True)
@@ -137,14 +138,14 @@ def install(app_id: str, log=print) -> None:
     (staging / COMPOSE_FILE).write_text(prepare_compose(src / COMPOSE_FILE), encoding="utf-8")
     ddir = data_path(app_id)
     if drive_missing(app_id):
-        raise AppError("Das Laufwerk mit den Daten dieser App ist nicht eingebunden.")
+        raise AppError(L("Das Laufwerk mit den Daten dieser App ist nicht eingebunden.", "The drive with this app's data is not mounted."))
     ddir.mkdir(parents=True, exist_ok=True)
     if dest.exists():
         shutil.rmtree(dest)
     staging.rename(dest)
-    log(f"{info['name']} {info['version']}: lade Programme herunter, das kann einige Minuten dauern")
+    log(L(f"{info['name']} {info['version']}: lade Programme herunter, das kann einige Minuten dauern", f"{info['name']} {info['version']}: downloading programs, this can take a few minutes"))
     _compose(app_id, "pull", log=log)
-    log("Starte die App")
+    log(L("Starte die App", "Starting the app"))
     _compose(app_id, "up", "-d", "--remove-orphans", log=log)
 
     def rec(d):
@@ -152,26 +153,26 @@ def install(app_id: str, log=print) -> None:
                                   "port": info["port"], "ports": info["ports"], "installed_at": int(time.time()),
                                   "data_dir": str(ddir)}
     config.update(rec)
-    log("Fertig")
+    log(L("Fertig", "Done"))
 
 
 def uninstall(app_id: str, remove_data: bool, log=print) -> None:
     if app_id not in config.load()["installed"]:
-        raise AppError("Die App ist nicht installiert.")
+        raise AppError(L("Die App ist nicht installiert.", "The app is not installed."))
     if (app_path(app_id) / COMPOSE_FILE).exists():
         _compose(app_id, "down", "--remove-orphans", timeout=600, log=log)
     shutil.rmtree(app_path(app_id), ignore_errors=True)
     if remove_data:
-        log("Lösche die Daten der App")
+        log(L("Lösche die Daten der App", "Deleting the app's data"))
         shutil.rmtree(data_path(app_id), ignore_errors=True)
     config.update(lambda d: d["installed"].pop(app_id, None))
-    log("Entfernt")
+    log(L("Entfernt", "Removed"))
 
 
 def start(app_id: str, log=print) -> None:
     _require(app_id)
     if drive_missing(app_id):
-        raise AppError("Das Laufwerk mit den Daten dieser App ist nicht eingebunden.")
+        raise AppError(L("Das Laufwerk mit den Daten dieser App ist nicht eingebunden.", "The drive with this app's data is not mounted."))
     _compose(app_id, "up", "-d", log=log)
 
 
@@ -187,7 +188,7 @@ def restart(app_id: str, log=print) -> None:
 
 def _require(app_id: str) -> None:
     if app_id not in config.load()["installed"]:
-        raise AppError("Die App ist nicht installiert.")
+        raise AppError(L("Die App ist nicht installiert.", "The app is not installed."))
 
 
 def logs(app_id: str, lines: int = 200) -> str:
@@ -288,36 +289,36 @@ def move_data(app_id: str, target_uuid: str | None, log=print) -> None:
     if target_uuid:
         _disk, part = storage.find_partition(target_uuid)
         if not storage.is_mounted(target_uuid):
-            raise AppError("Das Ziellaufwerk ist nicht eingebunden.")
+            raise AppError(L("Das Ziellaufwerk ist nicht eingebunden.", "The destination drive is not mounted."))
         if not part["posix"]:
-            raise AppError("Für Node-Daten muss das Laufwerk mit ext4 formatiert sein (FAT, exFAT und NTFS gehen nicht).")
+            raise AppError(L("Für Node-Daten muss das Laufwerk mit ext4 formatiert sein (FAT, exFAT und NTFS gehen nicht).", "For node data the drive must be formatted as ext4 (FAT, exFAT and NTFS do not work)."))
         dest = storage.mount_point(target_uuid) / "coinnodeos-app-data" / app_id
     else:
         dest = config.app_data_dir() / app_id
     if dest == src:
-        raise AppError("Die Daten liegen schon dort.")
+        raise AppError(L("Die Daten liegen schon dort.", "The data is already there."))
     if dest.exists() and any(dest.iterdir()):
-        raise AppError(f"Am Ziel liegen schon Daten ({dest}).")
+        raise AppError(L(f"Am Ziel liegen schon Daten ({dest}).", f"There is already data at the destination ({dest})."))
     size = dir_size(src)
     free = shutil.disk_usage(dest.parent if dest.parent.exists() else dest.parent.parent).free
     if size * 1.05 > free:
-        raise AppError(f"Nicht genug Platz am Ziel: gebraucht {size/1e9:.1f} GB, frei {free/1e9:.1f} GB.")
+        raise AppError(L(f"Nicht genug Platz am Ziel: gebraucht {size/1e9:.1f} GB, frei {free/1e9:.1f} GB.", f"Not enough space at the destination: needs {size/1e9:.1f} GB, free {free/1e9:.1f} GB."))
     was_running = is_running(app_id)
     if was_running:
-        log("Stoppe die App")
+        log(L("Stoppe die App", "Stopping the app"))
         stop(app_id, log)
     dest.mkdir(parents=True, exist_ok=True)
-    log(f"Kopiere {size/1e9:.1f} GB nach {dest}. Das kann lange dauern.")
+    log(L(f"Kopiere {size/1e9:.1f} GB nach {dest}. Das kann lange dauern.", f"Copying {size/1e9:.1f} GB to {dest}. This can take a long time."))
     r = run(["rsync", "-aHAX", "--numeric-ids", f"{src}/", f"{dest}/"], timeout=7 * 24 * 3600)
     if not r.ok:
-        raise AppError("Kopieren fehlgeschlagen: " + (r.err or r.out).strip()[-300:] + " Die App nutzt weiter die alten Daten.")
+        raise AppError(L("Kopieren fehlgeschlagen: ", "Copying failed: ") + (r.err or r.out).strip()[-300:] + L(" Die App nutzt weiter die alten Daten.", " The app keeps using the old data."))
     config.update(lambda d: d["installed"][app_id].__setitem__("data_dir", str(dest)))
     if was_running:
-        log("Starte die App")
+        log(L("Starte die App", "Starting the app"))
         start(app_id, log)
-    log("Lösche die alten Daten")
+    log(L("Lösche die alten Daten", "Deleting the old data"))
     shutil.rmtree(src, ignore_errors=True)
-    log("Fertig")
+    log(L("Fertig", "Done"))
 
 
 def dir_size(path: Path) -> int:

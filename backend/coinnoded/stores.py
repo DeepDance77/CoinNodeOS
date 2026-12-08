@@ -13,6 +13,7 @@ from pathlib import Path
 import yaml
 
 from . import config
+from .i18n import L
 from .run import run
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
@@ -31,9 +32,9 @@ def _read_yaml(path: Path) -> dict:
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as e:
-        raise StoreError(f"{path.name} lässt sich nicht lesen: {e}") from e
+        raise StoreError(L(f"{path.name} lässt sich nicht lesen: {e}", f"{path.name} cannot be read: {e}")) from e
     if not isinstance(data, dict):
-        raise StoreError(f"{path.name} hat kein gültiges Format.")
+        raise StoreError(L(f"{path.name} hat kein gültiges Format.", f"{path.name} does not have a valid format."))
     return data
 
 
@@ -41,7 +42,7 @@ def store_meta(path: Path) -> dict:
     meta = _read_yaml(path / "umbrel-app-store.yml")
     sid = str(meta.get("id", ""))
     if not ID_RE.match(sid):
-        raise StoreError(f"Ungültige Store-ID „{sid}“.")
+        raise StoreError(L(f"Ungültige Store-ID „{sid}“.", f"Invalid store ID \"{sid}\"."))
     return {"id": sid, "name": str(meta.get("name") or sid)}
 
 
@@ -50,15 +51,15 @@ def _clone(url: str, log=print) -> Path:
     r = run(["git", "clone", "--depth", "1", "--quiet", "--", url, str(tmp / "repo")], timeout=180)
     if not r.ok:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise StoreError(f"Store konnte nicht geladen werden: {(r.err or r.out).strip()[:300]}")
-    log(f"{url} geladen")
+        raise StoreError(L(f"Store konnte nicht geladen werden: {(r.err or r.out).strip()[:300]}", f"The store could not be loaded: {(r.err or r.out).strip()[:300]}"))
+    log(L(f"{url} geladen", f"{url} loaded"))
     return tmp
 
 
 def sync(url: str, log=print) -> dict:
     """Lädt einen Store neu und legt ihn unter stores/<id> ab."""
     if not valid_url(url):
-        raise StoreError("Die Store-Adresse muss mit https:// beginnen.")
+        raise StoreError(L("Die Store-Adresse muss mit https:// beginnen.", "The store address must start with https://."))
     config.root().mkdir(parents=True, exist_ok=True)
     tmp = _clone(url, log)
     try:
@@ -72,7 +73,7 @@ def sync(url: str, log=print) -> dict:
         if dest.exists():
             prev = (dest / ".coinnodeos-url")
             if prev.exists() and prev.read_text(encoding="utf-8").strip() != url:
-                raise StoreError(f"Ein anderer Store mit der ID „{meta['id']}“ ist schon eingetragen.")
+                raise StoreError(L(f"Ein anderer Store mit der ID „{meta['id']}“ ist schon eingetragen.", f"Another store with the ID \"{meta['id']}\" is already added."))
             dest.rename(old)
         repo.rename(dest)
         shutil.rmtree(old, ignore_errors=True)
@@ -96,7 +97,7 @@ def remove(store_id: str) -> None:
             config.update(lambda d: d.__setitem__("stores", [u for u in d["stores"] if u != s["url"]]))
             shutil.rmtree(config.stores_dir() / store_id, ignore_errors=True)
             return
-    raise StoreError("Store nicht gefunden.")
+    raise StoreError(L("Store nicht gefunden.", "Store not found."))
 
 
 def refresh_all(log=print) -> list[str]:
@@ -106,7 +107,7 @@ def refresh_all(log=print) -> list[str]:
             sync(url, log)
         except StoreError as e:
             errors.append(f"{url}: {e}")
-            log(f"Fehler bei {url}: {e}")
+            log(L(f"Fehler bei {url}: {e}", f"Error with {url}: {e}"))
     return errors
 
 
@@ -166,7 +167,7 @@ def read_app(app_path: Path, store_id: str | None) -> dict:
     m = _read_yaml(app_path / "umbrel-app.yml")
     app_id = str(m.get("id", ""))
     if not ID_RE.match(app_id) or app_id != app_path.name:
-        raise StoreError(f"Ungültige App-ID in {app_path.name}.")
+        raise StoreError(L(f"Ungültige App-ID in {app_path.name}.", f"Invalid app ID in {app_path.name}."))
     compose = _read_yaml(app_path / "docker-compose.yml")
     port = m.get("port") if isinstance(m.get("port"), int) else compose_port(compose)
     return {

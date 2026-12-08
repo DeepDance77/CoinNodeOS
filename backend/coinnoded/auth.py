@@ -10,6 +10,7 @@ import secrets
 import threading
 import time
 
+from .i18n import L
 from . import config
 
 SESSION_COOKIE = "cnos_session"
@@ -46,7 +47,7 @@ def is_setup() -> bool:
 
 def set_password(password: str) -> None:
     if len(password) < MIN_PASSWORD:
-        raise ValueError(f"Das Passwort braucht mindestens {MIN_PASSWORD} Zeichen.")
+        raise ValueError(L(f"Das Passwort braucht mindestens {MIN_PASSWORD} Zeichen.", f"The password needs at least {MIN_PASSWORD} characters."))
     h = hash_password(password)
     config.update(lambda d: d.__setitem__("password_hash", h))
     with _lock:

@@ -4,8 +4,8 @@ After=network-online.target docker.service
 Wants=network-online.target docker.service
 
 [Service]
-Environment=PYTHONPATH=/opt/coinnodeos/backend
-Environment=COINNODEOS_WEB=/opt/coinnodeos/web
+Environment=PYTHONPATH=/opt/coinnodeos/current/backend
+Environment=COINNODEOS_WEB=/opt/coinnodeos/current/web
 Environment=COINNODEOS_ROOT=/var/lib/coinnodeos
 Environment=COINNODEOS_PORT=80
 ExecStart=/opt/coinnodeos/venv/bin/python -m coinnoded.main

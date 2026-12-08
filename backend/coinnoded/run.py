@@ -16,9 +16,9 @@ class Result:
         return self.code == 0
 
 
-def _real(cmd: list[str], timeout: float = 60, env: dict | None = None, cwd: str | None = None) -> Result:
+def _real(cmd: list[str], timeout: float = 60, env: dict | None = None, cwd: str | None = None, input: str | None = None) -> Result:  # noqa: A002
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, cwd=cwd, input=input)
         return Result(p.returncode, p.stdout, p.stderr)
     except FileNotFoundError:
         return Result(127, "", f"{cmd[0]} nicht gefunden")
@@ -29,5 +29,7 @@ def _real(cmd: list[str], timeout: float = 60, env: dict | None = None, cwd: str
 RUNNER = _real
 
 
-def run(cmd: list[str], timeout: float = 60, env: dict | None = None, cwd: str | None = None) -> Result:
-    return RUNNER(cmd, timeout=timeout, env=env, cwd=cwd)
+def run(cmd: list[str], timeout: float = 60, env: dict | None = None, cwd: str | None = None, input: str | None = None) -> Result:  # noqa: A002
+    if input is None:
+        return RUNNER(cmd, timeout=timeout, env=env, cwd=cwd)
+    return RUNNER(cmd, timeout=timeout, env=env, cwd=cwd, input=input)

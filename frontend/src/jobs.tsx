@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get, post, Job } from "./api";
+import { T } from "./i18n";
 
 // Laufende Aufträge (Installieren, Stoppen, Store laden) für alle Seiten. Fragt alle 1,5 s nach, solange etwas läuft.
 
@@ -24,12 +25,12 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   const poll = useCallback(async () => {
     const running = Object.values(jobs).filter((j) => j.state === "running");
     if (!running.length) return;
-    const updated = await Promise.all(running.map((j) => get<Job>(`/api/jobs/${j.id}`).catch(() => ({ ...j, state: "failed" as const, error: "Verbindung verloren" }))));
+    const updated = await Promise.all(running.map((j) => get<Job>(`/api/jobs/${j.id}`).catch(() => ({ ...j, state: "failed" as const, error: T("Verbindung verloren", "Connection lost") }))));
     setJobs((prev) => {
       const next = { ...prev };
       for (const j of updated) {
         next[j.id] = j;
-        if (j.state === "failed" && prev[j.id]?.state === "running") setLastError(j.error || "Fehlgeschlagen");
+        if (j.state === "failed" && prev[j.id]?.state === "running") setLastError(j.error || T("Fehlgeschlagen", "Failed"));
       }
       return next;
     });
@@ -66,7 +67,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       {lastError && (
         <div className="toast" role="alert">
           <span>{lastError}</span>
-          <button type="button" onClick={() => setLastError(null)} aria-label="Meldung schließen">
+          <button type="button" onClick={() => setLastError(null)} aria-label={T("Meldung schließen", "Close message")}>
             ×
           </button>
         </div>

@@ -20,6 +20,7 @@ import tarfile
 import time
 from pathlib import Path
 
+from .i18n import L
 from . import VERSION, apps, config, storage, stores
 
 DIR = "coinnodeos-backups"
@@ -96,7 +97,7 @@ class SplitReader(io.RawIOBase):
                     return 0
                 p = self.folder / self.parts[self._i]
                 if not p.is_file():
-                    raise BackupError(f"Teil {self.parts[self._i]} fehlt.")
+                    raise BackupError(L(f"Teil {self.parts[self._i]} fehlt.", f"Part {self.parts[self._i]} is missing."))
                 self._f = open(p, "rb")
                 self._i += 1
             n = self._f.readinto(b)
@@ -122,32 +123,32 @@ def _throttled(log, total: int, verb: str):
         if now - state["t"] >= 5 or done >= total:
             state["t"] = now
             pct = 100 * done / total if total else 100
-            log(f"{verb}: {done/1e9:.1f} von {total/1e9:.1f} GB ({pct:.0f} %)")
+            log(L(f"{verb}: {done/1e9:.1f} von {total/1e9:.1f} GB ({pct:.0f} %)", f"{verb}: {done/1e9:.1f} of {total/1e9:.1f} GB ({pct:.0f} %)"))
     return report
 
 
 def _backup_dir(uuid: str) -> Path:
     if not storage.is_mounted(uuid):
-        raise BackupError("Das Laufwerk ist nicht eingebunden.")
+        raise BackupError(L("Das Laufwerk ist nicht eingebunden.", "The drive is not mounted."))
     return storage.mount_point(uuid) / DIR
 
 
 def create(app_id: str, uuid: str, log=print) -> dict:
     inst = config.load()["installed"].get(app_id)
     if not inst:
-        raise BackupError("Die App ist nicht installiert.")
+        raise BackupError(L("Die App ist nicht installiert.", "The app is not installed."))
     if apps.drive_missing(app_id):
-        raise BackupError("Das Laufwerk mit den Daten dieser App fehlt.")
+        raise BackupError(L("Das Laufwerk mit den Daten dieser App fehlt.", "The drive with this app's data is missing."))
     _disk, part = storage.find_partition(uuid)
     data_dir = apps.data_path(app_id)
     app_dir = apps.app_path(app_id)
     target = _backup_dir(uuid)
     if str(data_dir).startswith(str(storage.mount_point(uuid)) + "/"):
-        log("Hinweis: Die Daten der App liegen auf demselben Laufwerk wie das Backup.")
+        log(L("Hinweis: Die Daten der App liegen auf demselben Laufwerk wie das Backup.", "Note: the app's data is on the same drive as the backup."))
     data_bytes = apps.dir_size(data_dir)
     free = shutil.disk_usage(storage.mount_point(uuid)).free
     if data_bytes * 1.02 + 50_000_000 > free:
-        raise BackupError(f"Nicht genug Platz auf dem Laufwerk: gebraucht etwa {data_bytes/1e9:.1f} GB, frei {free/1e9:.1f} GB.")
+        raise BackupError(L(f"Nicht genug Platz auf dem Laufwerk: gebraucht etwa {data_bytes/1e9:.1f} GB, frei {free/1e9:.1f} GB.", f"Not enough space on the drive: needs about {data_bytes/1e9:.1f} GB, free {free/1e9:.1f} GB."))
     target.mkdir(parents=True, exist_ok=True)
     name = f"{app_id}-{inst.get('version') or 'x'}-{time.strftime('%Y%m%d-%H%M')}".lower()
     name = re.sub(r"[^a-z0-9.-]", "-", name)
@@ -155,9 +156,9 @@ def create(app_id: str, uuid: str, log=print) -> dict:
 
     was_running = apps.is_running(app_id)
     if was_running:
-        log("Stoppe die App, damit die Daten in einem sauberen Zustand gesichert werden")
+        log(L("Stoppe die App, damit die Daten in einem sauberen Zustand gesichert werden", "Stopping the app so the data is saved in a clean state"))
         apps.stop(app_id, log)
-    writer = SplitWriter(target / f"{name}.tar", split, _throttled(log, data_bytes, "Gesichert"))
+    writer = SplitWriter(target / f"{name}.tar", split, _throttled(log, data_bytes, L("Gesichert", "Saved")))
     ok = False
     try:
         with tarfile.open(fileobj=writer, mode="w|", format=tarfile.PAX_FORMAT) as tar:
@@ -179,7 +180,7 @@ def create(app_id: str, uuid: str, log=print) -> dict:
         os.replace(tmp, target / f"{name}.json")
         os.sync()
         ok = True
-        log(f"Backup fertig: {name} ({writer.written/1e9:.1f} GB)")
+        log(L(f"Backup fertig: {name} ({writer.written/1e9:.1f} GB)", f"Backup done: {name} ({writer.written/1e9:.1f} GB)"))
         return manifest
     finally:
         if not writer.closed:
@@ -188,11 +189,11 @@ def create(app_id: str, uuid: str, log=print) -> dict:
             for p in writer.parts:
                 (target / p).unlink(missing_ok=True)
         if was_running:
-            log("Starte die App wieder")
+            log(L("Starte die App wieder", "Starting the app again"))
             try:
                 apps.start(app_id, log)
             except apps.AppError as e:
-                log(f"Neustart fehlgeschlagen: {e}")
+                log(L(f"Neustart fehlgeschlagen: {e}", f"Restart failed: {e}"))
 
 
 def list_backups() -> list[dict]:
@@ -217,17 +218,17 @@ def list_backups() -> list[dict]:
 
 def _load(uuid: str, name: str) -> tuple[Path, dict]:
     if not NAME_RE.match(name):
-        raise BackupError("Ungültiger Name.")
+        raise BackupError(L("Ungültiger Name.", "Invalid name."))
     folder = _backup_dir(uuid)
     try:
         m = json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
-        raise BackupError("Backup nicht gefunden.") from e
+        raise BackupError(L("Backup nicht gefunden.", "Backup not found.")) from e
     if m.get("format") != 1 or not stores.ID_RE.match(str(m.get("app_id", ""))):
-        raise BackupError("Unbekanntes Backup-Format.")
+        raise BackupError(L("Unbekanntes Backup-Format.", "Unknown backup format."))
     for p in m.get("parts", []):
         if not re.match(r"^[a-z0-9.-]+\.tar\.\d{3}$", p) or not (folder / p).is_file():
-            raise BackupError(f"Teil {p} fehlt oder ist ungültig.")
+            raise BackupError(L(f"Teil {p} fehlt oder ist ungültig.", f"Part {p} is missing or invalid."))
     return folder, m
 
 
@@ -244,7 +245,7 @@ def _filter(member: tarfile.TarInfo, path: str):
         return None
     data_filter = getattr(tarfile, "data_filter", None)
     if data_filter is None:
-        raise BackupError("Diese Python-Version kann Archive nicht sicher entpacken.")
+        raise BackupError(L("Diese Python-Version kann Archive nicht sicher entpacken.", "This Python version cannot unpack archives safely."))
     safe = data_filter(member, path)
     if safe is None:
         return None
@@ -255,29 +256,29 @@ def restore(uuid: str, name: str, log=print) -> None:
     folder, m = _load(uuid, name)
     app_id = m["app_id"]
     if app_id in config.load()["installed"]:
-        raise BackupError(f"{m.get('app_name') or app_id} ist hier schon installiert. Entferne die App zuerst (die Daten mit löschen).")
+        raise BackupError(L(f"{m.get('app_name') or app_id} ist hier schon installiert. Entferne die App zuerst (die Daten mit löschen).", f"{m.get('app_name') or app_id} is already installed here. Remove the app first (including its data)."))
     if m.get("store_url") and stores.valid_url(m["store_url"]) and m["store_url"] not in config.load()["stores"]:
-        log(f"Trage den Store {m['store_url']} ein")
+        log(L(f"Trage den Store {m['store_url']} ein", f"Adding the store {m['store_url']}"))
         try:
             stores.add(m["store_url"], log)
         except stores.StoreError as e:
-            log(f"Store konnte nicht geladen werden ({e}). Die App wird trotzdem aus dem Backup eingerichtet.")
+            log(L(f"Store konnte nicht geladen werden ({e}). Die App wird trotzdem aus dem Backup eingerichtet.", f"The store could not be loaded ({e}). The app is set up from the backup anyway."))
     data_dir = apps.default_data_path(app_id)
     if data_dir.exists() and any(data_dir.iterdir()):
-        raise BackupError(f"Im Datenordner {data_dir} liegen schon Daten. Lösche sie zuerst.")
+        raise BackupError(L(f"Im Datenordner {data_dir} liegen schon Daten. Lösche sie zuerst.", f"The data folder {data_dir} already contains data. Delete it first."))
     data_dir.parent.mkdir(parents=True, exist_ok=True)
     free = shutil.disk_usage(data_dir.parent).free
     if m.get("data_bytes", 0) * 1.02 > free:
-        raise BackupError(f"Nicht genug Platz: gebraucht {m['data_bytes']/1e9:.1f} GB, frei {free/1e9:.1f} GB.")
+        raise BackupError(L(f"Nicht genug Platz: gebraucht {m['data_bytes']/1e9:.1f} GB, frei {free/1e9:.1f} GB.", f"Not enough space: needs {m['data_bytes']/1e9:.1f} GB, free {free/1e9:.1f} GB."))
     work = data_dir.parent / f".restore-{app_id}"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
-    reader = SplitReader(folder, m["parts"], _throttled(log, int(m.get("archive_bytes") or 1), "Wiederhergestellt"))
+    reader = SplitReader(folder, m["parts"], _throttled(log, int(m.get("archive_bytes") or 1), L("Wiederhergestellt", "Restored")))
     try:
         with tarfile.open(fileobj=reader, mode="r|") as tar:
             tar.extractall(path=work, filter=_filter)
         if not (work / "app" / "docker-compose.yml").is_file() or not (work / "data").is_dir():
-            raise BackupError("Das Archiv ist unvollständig.")
+            raise BackupError(L("Das Archiv ist unvollständig.", "The archive is incomplete."))
         os.chmod(work / "data", 0o755)
         if data_dir.exists():
             data_dir.rmdir()
@@ -302,9 +303,9 @@ def restore(uuid: str, name: str, log=print) -> None:
     conflicts = apps.port_conflicts(app_id, info.get("ports", []))
     config.update(rec)
     if conflicts:
-        log("Nicht gestartet, Port belegt: " + "; ".join(conflicts))
+        log(L("Nicht gestartet, Port belegt: ", "Not started, port in use: ") + "; ".join(conflicts))
         return
-    log("Lade die Programme der App und starte sie")
+    log(L("Lade die Programme der App und starte sie", "Downloading the app's programs and starting it"))
     apps._compose(app_id, "pull", log=log)
     apps._compose(app_id, "up", "-d", "--remove-orphans", log=log)
-    log("Fertig. Die Node macht dort weiter, wo das Backup aufgehört hat.")
+    log(L("Fertig. Die Node macht dort weiter, wo das Backup aufgehört hat.", "Done. The node continues where the backup left off."))

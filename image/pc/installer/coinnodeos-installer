@@ -7,7 +7,7 @@
 
 IMG=/opt/coinnodeos-installer/coinnodeos.img.xz
 AUTO=/boot/efi/coinnodeos-autoinstall
-TITLE="CoinNodeOS $(cat /opt/coinnodeos/VERSION 2>/dev/null) – Installation"
+TITLE="CoinNodeOS $(cat /opt/coinnodeos/current/VERSION 2>/dev/null) – Installation"
 MIN_BYTES=16000000000
 export TERM=linux
 export NEWT_COLORS='root=white,blue window=white,black border=white,black title=yellow,black textbox=white,black button=black,cyan actbutton=black,cyan listbox=white,black actlistbox=black,cyan sellistbox=black,cyan entry=white,black'

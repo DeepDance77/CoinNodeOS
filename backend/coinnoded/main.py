@@ -9,7 +9,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import VERSION, apps, auth, backup, config, jobs, storage, stores, system, tailscale
+from . import VERSION, apps, auth, backup, config, jobs, miners, ssh, storage, stores, system, tailscale, updates
+from .i18n import LANG, L, pick
 from .run import run
 
 @asynccontextmanager
@@ -20,6 +21,8 @@ async def lifespan(_app):
             storage.mount_known()
         except Exception as e:  # ein fehlendes Laufwerk darf den Start nie verhindern
             print(f"Laufwerke: {e}")
+    if os.environ.get("COINNODEOS_NO_UPDATE_CHECK") != "1":
+        updates.start_background()
     yield
 
 
@@ -31,12 +34,13 @@ OPEN_PATHS = {"/api/auth/state", "/api/auth/setup", "/api/auth/login"}
 @app.middleware("http")
 async def guard(request: Request, call_next):
     path = request.url.path
+    LANG.set(pick(request.headers.get("x-lang") or request.headers.get("accept-language")))
     if path.startswith("/api/"):
         # Schutz gegen fremde Webseiten: Änderungen nur mit eigenem Header, den Browser nicht von selbst senden.
         if request.method not in ("GET", "HEAD") and request.headers.get("x-cnos") != "1":
-            return JSONResponse({"detail": "Anfrage abgelehnt."}, status_code=403)
+            return JSONResponse({"detail": L("Anfrage abgelehnt.", "Request refused.")}, status_code=403)
         if path not in OPEN_PATHS and not auth.valid_session(request.cookies.get(auth.SESSION_COOKIE)):
-            return JSONResponse({"detail": "Bitte anmelden."}, status_code=401)
+            return JSONResponse({"detail": L("Bitte anmelden.", "Please log in.")}, status_code=401)
     response = await call_next(request)
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -88,6 +92,23 @@ class BackupIn(BaseModel):
     uuid: str
 
 
+class ToggleIn(BaseModel):
+    on: bool
+
+
+class KeyIn(BaseModel):
+    key: str
+
+
+class SshPasswordIn(BaseModel):
+    password: str
+    ui_password: str
+
+
+class VersionIn(BaseModel):
+    version: str
+
+
 class RestoreIn(BaseModel):
     uuid: str
     name: str
@@ -107,7 +128,7 @@ def auth_state(request: Request):
 @app.post("/api/auth/setup")
 def auth_setup(body: PasswordIn, response: Response):
     if auth.is_setup():
-        raise HTTPException(409, "Das Passwort ist schon gesetzt.")
+        raise HTTPException(409, L("Das Passwort ist schon gesetzt.", "The password is already set."))
     try:
         auth.set_password(body.password)
     except ValueError as e:
@@ -120,10 +141,10 @@ def auth_setup(body: PasswordIn, response: Response):
 def auth_login(body: PasswordIn, request: Request, response: Response):
     client = _client(request)
     if auth.too_many_failures(client):
-        raise HTTPException(429, "Zu viele Versuche. Bitte warte 5 Minuten.")
+        raise HTTPException(429, L("Zu viele Versuche. Bitte warte 5 Minuten.", "Too many attempts. Please wait 5 minutes."))
     if not auth.verify_password(body.password, config.load().get("password_hash")):
         auth.note_failure(client)
-        raise HTTPException(401, "Falsches Passwort.")
+        raise HTTPException(401, L("Falsches Passwort.", "Wrong password."))
     _set_cookie(response, auth.new_session())
     return {"ok": True}
 
@@ -138,7 +159,7 @@ def auth_logout(request: Request, response: Response):
 @app.post("/api/auth/password")
 def auth_password(body: ChangePasswordIn, response: Response):
     if not auth.verify_password(body.old, config.load().get("password_hash")):
-        raise HTTPException(401, "Das bisherige Passwort stimmt nicht.")
+        raise HTTPException(401, L("Das bisherige Passwort stimmt nicht.", "The current password is wrong."))
     try:
         auth.set_password(body.new)
     except ValueError as e:
@@ -157,9 +178,14 @@ def system_info():
 @app.post("/api/system/{action}")
 def system_power(action: str):
     if action not in ("reboot", "shutdown"):
-        raise HTTPException(404, "Unbekannte Aktion.")
+        raise HTTPException(404, L("Unbekannte Aktion.", "Unknown action."))
     run(["systemctl", "reboot" if action == "reboot" else "poweroff"], timeout=15)
     return {"ok": True}
+
+
+@app.get("/api/fleet")
+def fleet(refresh: bool = False):
+    return miners.fleet(force=refresh)
 
 
 # --- Stores und Apps -------------------------------------------------------------------------------------------
@@ -179,7 +205,7 @@ def list_stores():
 @app.post("/api/stores")
 def add_store(body: StoreIn):
     if not stores.valid_url(body.url.strip().rstrip("/")):
-        raise HTTPException(400, "Die Store-Adresse muss mit https:// beginnen.")
+        raise HTTPException(400, L("Die Store-Adresse muss mit https:// beginnen.", "The store address must start with https://."))
     return _job("store-add", "stores", lambda log: stores.add(body.url, log))
 
 
@@ -215,7 +241,7 @@ def installed_apps():
 @app.post("/api/apps/{app_id}/install")
 def install_app(app_id: str):
     if not stores.find_app(app_id):
-        raise HTTPException(404, "Die App ist in keinem eingetragenen Store.")
+        raise HTTPException(404, L("Die App ist in keinem eingetragenen Store.", "The app is not in any added store."))
     return _job("install", app_id, lambda log: apps.install(app_id, log))
 
 
@@ -233,7 +259,7 @@ def move_app(app_id: str, body: DriveChoiceIn):
 def app_action(app_id: str, action: str):
     fn = {"start": apps.start, "stop": apps.stop, "restart": apps.restart}.get(action)
     if not fn:
-        raise HTTPException(404, "Unbekannte Aktion.")
+        raise HTTPException(404, L("Unbekannte Aktion.", "Unknown action."))
     return _job(action, app_id, lambda log: fn(app_id, log))
 
 
@@ -254,13 +280,13 @@ def active_jobs():
 def job(job_id: str):
     j = jobs.get(job_id)
     if not j:
-        raise HTTPException(404, "Auftrag nicht gefunden.")
+        raise HTTPException(404, L("Auftrag nicht gefunden.", "Task not found."))
     return j
 
 
 def _icon(path: Path):
     if not path.is_file():
-        raise HTTPException(404, "Kein Symbol.")
+        raise HTTPException(404, L("Kein Symbol.", "No icon."))
     # SVG aus fremden Stores: als Bild ausliefern und Skripte sperren.
     return FileResponse(path, media_type="image/svg+xml", headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'", "Cache-Control": "max-age=300"})
 
@@ -268,14 +294,14 @@ def _icon(path: Path):
 @app.get("/api/icons/store/{store_id}/{app_id}")
 def store_icon(store_id: str, app_id: str):
     if not (stores.ID_RE.match(store_id) and stores.ID_RE.match(app_id)):
-        raise HTTPException(404, "Kein Symbol.")
+        raise HTTPException(404, L("Kein Symbol.", "No icon."))
     return _icon(config.stores_dir() / store_id / app_id / "icon.svg")
 
 
 @app.get("/api/icons/app/{app_id}")
 def app_icon(app_id: str):
     if not stores.ID_RE.match(app_id):
-        raise HTTPException(404, "Kein Symbol.")
+        raise HTTPException(404, L("Kein Symbol.", "No icon."))
     return _icon(config.apps_dir() / app_id / "icon.svg")
 
 
@@ -315,9 +341,9 @@ def set_app_data_drive(body: DriveChoiceIn):
         def check():
             _disk, part = storage.find_partition(body.uuid)
             if not storage.is_mounted(body.uuid):
-                raise storage.StorageError("Das Laufwerk ist nicht eingebunden.")
+                raise storage.StorageError(L("Das Laufwerk ist nicht eingebunden.", "The drive is not mounted."))
             if not part["posix"]:
-                raise storage.StorageError("Für Node-Daten muss das Laufwerk mit ext4 formatiert sein.")
+                raise storage.StorageError(L("Für Node-Daten muss das Laufwerk mit ext4 formatiert sein.", "For node data the drive must be formatted as ext4."))
         _storage(check)
     config.update(lambda d: d.__setitem__("app_data_drive", body.uuid))
     return {"ok": True}
@@ -331,7 +357,7 @@ def list_backups():
 @app.post("/api/backups")
 def create_backup(body: BackupIn):
     if body.app_id not in config.load()["installed"]:
-        raise HTTPException(404, "Die App ist nicht installiert.")
+        raise HTTPException(404, L("Die App ist nicht installiert.", "The app is not installed."))
     return _job("backup", body.app_id, lambda log: backup.create(body.app_id, body.uuid, log))
 
 
@@ -345,6 +371,75 @@ def restore_backup(body: RestoreIn):
 def delete_backup(uuid: str, name: str):
     _storage(lambda: backup.delete(uuid, name))
     return {"ok": True}
+
+
+# --- SSH ----------------------------------------------------------------------------------------------------
+
+def _ssh(fn):
+    try:
+        return fn()
+    except ssh.SshError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/ssh")
+def ssh_status():
+    return ssh.status()
+
+
+@app.post("/api/ssh/enabled")
+def ssh_enabled(body: ToggleIn):
+    return _ssh(lambda: ssh.set_enabled(body.on))
+
+
+@app.post("/api/ssh/password-login")
+def ssh_password_login(body: ToggleIn):
+    return _ssh(lambda: ssh.set_password_login(body.on))
+
+
+@app.post("/api/ssh/password")
+def ssh_password(body: SshPasswordIn):
+    if not auth.verify_password(body.ui_password, config.load().get("password_hash")):
+        raise HTTPException(401, L("Das Passwort der Oberfläche stimmt nicht.", "The interface password is wrong."))
+    _ssh(lambda: ssh.set_password(body.password))
+    return {"ok": True}
+
+
+@app.post("/api/ssh/keys")
+def ssh_add_key(body: KeyIn):
+    return _ssh(lambda: ssh.add_key(body.key))
+
+
+@app.delete("/api/ssh/keys/{index}")
+def ssh_remove_key(index: int):
+    return _ssh(lambda: ssh.remove_key(index))
+
+
+# --- Updates ------------------------------------------------------------------------------------------------
+
+@app.get("/api/updates")
+def updates_summary():
+    return updates.summary()
+
+
+@app.get("/api/updates/os")
+def updates_os(refresh: bool = False):
+    return updates.check(force=refresh)
+
+
+@app.post("/api/updates/os")
+def updates_os_install(body: VersionIn):
+    return _job("os-update", "os", lambda log: updates.install(body.version, log))
+
+
+@app.get("/api/updates/packages")
+def updates_packages(refresh: bool = False):
+    return updates.packages(refresh=refresh)
+
+
+@app.post("/api/updates/packages")
+def updates_packages_install():
+    return _job("packages", "os", lambda log: updates.upgrade_packages(log))
 
 
 # --- Tailscale -------------------------------------------------------------------------------------------------
@@ -369,7 +464,7 @@ def ts_logout():
 @app.get("/{path:path}", include_in_schema=False)
 def web(path: str):
     if path.startswith("api/"):
-        raise HTTPException(404, "Nicht gefunden.")
+        raise HTTPException(404, L("Nicht gefunden.", "Not found."))
     base = WEB_DIR.resolve()
     target = (base / path).resolve()
     if path and target.is_file() and base in target.parents:
@@ -377,7 +472,7 @@ def web(path: str):
     index = base / "index.html"
     if index.is_file():
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
-    return JSONResponse({"detail": "Oberfläche nicht gebaut."}, status_code=503)
+    return JSONResponse({"detail": L("Oberfläche nicht gebaut.", "Interface not built.")}, status_code=503)
 
 
 def serve() -> None:

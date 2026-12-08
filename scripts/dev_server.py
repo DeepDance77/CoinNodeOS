@@ -73,7 +73,38 @@ storage.is_mounted = lambda uuid: uuid in MOUNTED
 _real_ismount = storage.os.path.ismount
 storage.os.path.ismount = lambda p: os.path.basename(str(p)) in MOUNTED or _real_ismount(p)
 
+def fake_pool():
+    """Simulierter Pool auf Port 8780 und simulierte Bitaxe/NerdQAxe für die Flotten-Ansicht."""
+    import http.server
+    import threading
+
+    miners = {"totals": {"hashrate": {"5m": {"hashrate": 6.1e12}}}, "miners": [
+        {"worker": "nerdqaxe", "ip": "192.168.178.41", "online": True, "status": "online", "hashrate_current": 4.9e12, "accepted": 18234, "rejected": 12,
+         "best_share_difficulty": 2.31e9, "last_share_ago": 4.2, "blocks_accepted": 0, "user_agent": "NerdQAxe++/1.0"},
+        {"worker": "bitaxe", "ip": "192.168.178.42", "online": True, "status": "online", "hashrate_current": 1.2e12, "accepted": 4512, "rejected": 3,
+         "best_share_difficulty": 8.7e8, "last_share_ago": 11, "blocks_accepted": 1, "user_agent": "bitaxe/BM1370"},
+        {"worker": "alt", "ip": "192.168.178.43", "online": False, "status": "offline"}]}
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            b = json.dumps(miners).encode() if self.path == "/api/miners" else b"{}"
+            self.send_response(200 if self.path == "/api/miners" else 404); self.end_headers(); self.wfile.write(b)
+
+        def log_message(self, *a):
+            pass
+    try:
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8780), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+    except OSError:
+        pass
+    from coinnoded import miners as m
+    devs = {"192.168.178.41": {"hashRate": 4870.2, "temp": 58.4, "vrTemp": 61, "power": 72.3, "fanspeed": 64, "fanrpm": 5120, "ASICModel": "BM1370", "deviceModel": "NerdQAxe++", "hostname": "nerdqaxe", "bestDiff": "2.31G"},
+            "192.168.178.42": {"hashRate": 1213.9, "temp": 71.2, "vrTemp": 55, "power": 18.6, "fanspeed": 48, "fanrpm": 3900, "ASICModel": "BM1370", "deviceModel": "Gamma 601", "hostname": "bitaxe-gamma", "bestDiff": "870M"}}
+    m.device_info = lambda ip: m.parse_axeos(devs[ip]) if ip in devs else None
+
+
 if __name__ == "__main__":
+    fake_pool()
     os.environ.setdefault("COINNODEOS_PORT", "8080")
     os.environ.setdefault("COINNODEOS_HOST", "127.0.0.1")
     from coinnoded.main import serve

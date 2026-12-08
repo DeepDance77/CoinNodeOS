@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { T } from "../i18n";
 
 export function AppIcon({ src, name }: { src: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
@@ -13,17 +14,16 @@ export function AppIcon({ src, name }: { src: string | null; name: string }) {
   return <img className="icon" src={src} alt="" width={48} height={48} onError={() => setFailed(true)} />;
 }
 
-const LABELS: Record<string, [string, string]> = {
-  running: ["läuft", "ok"],
-  starting: ["startet", "starting"],
-  partial: ["teilweise", "warn"],
-  restarting: ["startet neu", "warn"],
-  stopped: ["gestoppt", "off"],
-  unknown: ["unbekannt", "off"],
-  drive_missing: ["Laufwerk fehlt", "warn"],
-};
-
 export function StatusLabel({ status }: { status: string }) {
-  const [text, cls] = LABELS[status] ?? LABELS.unknown;
+  const labels: Record<string, [string, string]> = {
+    running: [T("läuft", "running"), "ok"],
+    starting: [T("startet", "starting"), "starting"],
+    partial: [T("teilweise", "partial"), "warn"],
+    restarting: [T("startet neu", "restarting"), "warn"],
+    stopped: [T("gestoppt", "stopped"), "off"],
+    unknown: [T("unbekannt", "unknown"), "off"],
+    drive_missing: [T("Laufwerk fehlt", "drive missing"), "warn"],
+  };
+  const [text, cls] = labels[status] ?? labels.unknown;
   return <span className={`status ${cls}`}>● {text}</span>;
 }
