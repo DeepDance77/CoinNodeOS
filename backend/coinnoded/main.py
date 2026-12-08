@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import sys
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -29,7 +31,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="CoinNodeOS", version=VERSION, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 WEB_DIR = Path(os.environ.get("COINNODEOS_WEB", "/opt/coinnodeos/web"))
-OPEN_PATHS = {"/api/auth/state", "/api/auth/setup", "/api/auth/login"}
+OPEN_PATHS = {"/api/auth/state", "/api/auth/setup", "/api/auth/login", "/api/kiosk/log"}
 
 
 @app.middleware("http")
@@ -503,6 +505,27 @@ def wifi_forget(name: str):
 
 
 # --- Kiosk und Konsole ---------------------------------------------------------------------------------------
+
+_kiosk_log_times: list[float] = []
+
+
+class KioskLogIn(BaseModel):
+    msg: str
+
+
+@app.post("/api/kiosk/log")
+def kiosk_log(body: KioskLogIn, request: Request):
+    """Meldungen der Kiosk-Seite ins Protokoll (nur vom Gerät selbst, höchstens 60 pro Minute)."""
+    if _client(request) not in ("127.0.0.1", "::1"):
+        raise HTTPException(403, L("Nur vom Gerät selbst.", "Only from the device itself."))
+    now = time.time()
+    _kiosk_log_times[:] = [t for t in _kiosk_log_times if now - t < 60]
+    if len(_kiosk_log_times) < 60:
+        _kiosk_log_times.append(now)
+        # <4> = Warnung im Systemprotokoll, damit es in der Diagnose erscheint
+        print("<4>Kiosk: " + body.msg.replace("\n", " ")[:300], file=sys.stderr, flush=True)
+    return {"ok": True}
+
 
 @app.get("/api/kiosk")
 def kiosk_status():

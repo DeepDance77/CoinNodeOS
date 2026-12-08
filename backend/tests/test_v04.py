@@ -105,3 +105,10 @@ def test_diagnostics_hides_secrets():
     out = diagnostics._clean(text)
     assert "geheim" not in out and "abc" not in out and "100.101.5.7" not in out and "ts.net" not in out
     assert "192.168.1.5" in out
+
+
+def test_kiosk_log_only_local(root):
+    from coinnoded.main import app
+    assert TestClient(app).post("/api/kiosk/log", json={"msg": "x"}, headers=H).status_code == 403
+    local = TestClient(app, client=("127.0.0.1", 5000))
+    assert local.post("/api/kiosk/log", json={"msg": "Klick"}, headers=H).json() == {"ok": True}

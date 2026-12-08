@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useContext, useState } from "react";
+import { klog } from "./klog";
 
 // Zweisprachig ohne Wörterbuch-Dateien: Jeder Text steht direkt als T("Deutsch", "English") im Code.
 
@@ -28,7 +29,7 @@ export const useLang = () => useContext(Ctx);
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setState] = useState<Lang>(current);
   const setLang = (l: Lang) => {
-    console.info("CNOS: Sprache", l);
+    klog(`Sprache umgeschaltet auf ${l}`);
     current = l;
     try {
       localStorage.setItem("cnos-lang", l);

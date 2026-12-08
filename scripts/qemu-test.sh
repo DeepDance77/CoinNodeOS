@@ -144,7 +144,7 @@ if b:
             break
     print("KLICK-OK" if ok else "KLICK-OHNE-WIRKUNG")
 PY
-  curl -fs "${C[@]}" "$B/api/diagnostics" | sed -n '/^Kiosk/,$p' | grep -i "cnos\|console\|error\|fehler" | tail -20 || true
+  curl -fs "${C[@]}" "$B/api/diagnostics" | grep "Kiosk:" | tail -25 || true
   grep -q '"active":true' /tmp/kiosk.json || { echo "Kiosk läuft nicht"; exit 1; }
   [ "$(cat /tmp/kiosk-colors 2>/dev/null || echo 0)" -gt 10 ] || { echo "Kiosk-Bild ist leer"; exit 1; }
 fi

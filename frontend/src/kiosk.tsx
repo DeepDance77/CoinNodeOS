@@ -5,8 +5,8 @@ import { T } from "./i18n";
 // Links, die sonst in einem neuen Tab aufgehen (Apps, Hilfe-Seiten), öffnen sich darum in einem
 // Fenster über der Oberfläche, das man oben wieder schließen kann.
 
-const params = new URLSearchParams(location.search);
-export const isKiosk = params.has("kiosk") || /\bWPE\b/.test(navigator.userAgent);
+import { isKiosk } from "./klog";
+export { isKiosk };
 
 export function KioskLinks() {
   const [url, setUrl] = useState<string | null>(null);
