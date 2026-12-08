@@ -49,6 +49,7 @@ apt-get update
 apt-get install -y --no-install-recommends linux-image-amd64 initramfs-tools firmware-linux-free firmware-realtek \
   systemd-resolved openssh-server sudo locales tzdata less nano cloud-guest-utils gdisk fdisk e2fsprogs \
   firmware-iwlwifi firmware-atheros firmware-brcm80211 firmware-misc-nonfree firmware-libertas wireless-regdb \
+  firmware-amd-graphics firmware-intel-graphics firmware-intel-misc \
   iputils-ping kmod netbase
 echo "de_DE.UTF-8 UTF-8" > /etc/locale.gen; echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen; locale-gen
 echo LANG=de_DE.UTF-8 > /etc/default/locale
@@ -74,7 +75,7 @@ rm -f "$ROOT"/etc/ssh/ssh_host_*
 make_disk() {
 	local dir="$1" label="$2" esplabel="$3" img="$4" esp_mb=256 root_mb total_mb
 	printf 'search --no-floppy --label %s --set=root\nset prefix=($root)/boot/grub\nconfigfile ($root)/boot/grub/grub.cfg\n' "$label" > "$WORK/grub-embed.cfg"
-	grub-mkstandalone -O x86_64-efi -o "$WORK/BOOTX64.EFI" --modules="part_gpt ext2 fat search search_label normal linux configfile echo" "boot/grub/grub.cfg=$WORK/grub-embed.cfg"
+	grub-mkstandalone -O x86_64-efi -o "$WORK/BOOTX64.EFI" --modules="part_gpt part_msdos ext2 fat search search_label normal linux configfile echo all_video efi_gop" "boot/grub/grub.cfg=$WORK/grub-embed.cfg"
 	root_mb=$(( $(du -sm "$dir" | cut -f1) * 115 / 100 + 1024 ))
 	rm -f "$WORK/esp.img" "$WORK/root.img"
 	truncate -s "${esp_mb}M" "$WORK/esp.img"

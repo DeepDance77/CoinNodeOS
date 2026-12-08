@@ -10,6 +10,7 @@ AUTO=/boot/efi/coinnodeos-autoinstall
 TITLE="CoinNodeOS $(cat /opt/coinnodeos/current/VERSION 2>/dev/null) – Installation"
 MIN_BYTES=16000000000
 export TERM=linux
+dmesg -n 1 2>/dev/null || true   # Kernelmeldungen nicht über die Installer-Fenster schreiben
 export NEWT_COLORS='root=white,blue window=white,black border=white,black title=yellow,black textbox=white,black button=black,cyan actbutton=black,cyan listbox=white,black actlistbox=black,cyan sellistbox=black,cyan entry=white,black'
 
 msg() { whiptail --title "$TITLE" --msgbox "$1" 16 74; }

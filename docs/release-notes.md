@@ -1,5 +1,12 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.1**
+- PC: Startmeldungen sind sichtbar, damit man bei Problemen sieht, wo der Start hängt.
+- PC: neuer Eintrag im Startmenü „sicherer Grafikmodus“ für Monitore, die schwarz bleiben.
+- PC: Grafik-Firmware für Intel und AMD ergänzt.
+- Hilfe: Knopf „Zum Discord“ mit der Einladung zum CoinNodeOS-Server.
+- Kiosk läuft mit eigenem Benutzer ohne Admin-Rechte.
+
 **Neu in 0.4.0**
 - WLAN für Raspberry Pi und PC unter „Netzwerk“: Netze suchen, verbinden, trennen, vergessen, Land einstellen. Das PC-Image bringt Treiber für die gängigen WLAN-Chips mit (Intel, Realtek, Atheros, Broadcom, MediaTek).
 - Kiosk: Die Oberfläche erscheint direkt am angeschlossenen Monitor. Ab Werk aus, einschalten unter Einstellungen.
