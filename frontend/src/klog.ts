@@ -14,7 +14,7 @@ export function klog(msg: string) {
   }
 }
 
-function describe(t: EventTarget | null): string {
+export function describe(t: EventTarget | null): string {
   const el = t as HTMLElement | null;
   if (!el || !el.tagName) return String(t);
   const text = (el.textContent || "").trim().slice(0, 24);
@@ -26,9 +26,6 @@ export function installKioskLogging() {
   klog(`Seite geladen: ${location.href} | ${navigator.userAgent} | Sprache ${navigator.language}`);
   window.addEventListener("error", (e) => klog(`Fehler: ${e.message} ${e.filename}:${e.lineno}`));
   window.addEventListener("unhandledrejection", (e) => klog(`Fehler (Promise): ${String(e.reason)}`));
-  for (const type of ["pointerdown", "pointerup", "click"]) {
-    document.addEventListener(type, (e) => klog(`${type} auf ${describe(e.target)}`), true);
-  }
   installClickFallback();
 }
 
@@ -52,7 +49,6 @@ function installClickFallback() {
       const timer = window.setTimeout(() => {
         if (pending?.el !== el) return;
         pending = null;
-        klog(`Klick ersetzt auf ${describe(el)}`);
         el.click();
       }, 350);
       pending = { el, timer };

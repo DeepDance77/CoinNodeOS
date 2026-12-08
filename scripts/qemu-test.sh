@@ -86,7 +86,7 @@ open("/tmp/kiosk-colors", "w").write(str(n))
 PY
   curl -fs "${C[@]}" "$B/api/diagnostics" | sed -n '/^Kiosk/,$p' || true
   echo "Klicktest: Sprache im Kiosk mit der Maus umschalten"
-  python3 - <<'PY' || true
+  python3 - <<'PY'
 import json, socket, time
 
 def shot(path):
@@ -143,7 +143,9 @@ if b:
             ok = True
             break
     print("KLICK-OK" if ok else "KLICK-OHNE-WIRKUNG")
+    open("/tmp/kiosk-click", "w").write("ok" if ok else "")
 PY
+  grep -q ok /tmp/kiosk-click 2>/dev/null || { echo "Klicks im Kiosk wirken nicht"; exit 1; }
   curl -fs "${C[@]}" "$B/api/diagnostics" | grep "Kiosk:" | tail -25 || true
   grep -q '"active":true' /tmp/kiosk.json || { echo "Kiosk läuft nicht"; exit 1; }
   [ "$(cat /tmp/kiosk-colors 2>/dev/null || echo 0)" -gt 10 ] || { echo "Kiosk-Bild ist leer"; exit 1; }
