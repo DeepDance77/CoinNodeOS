@@ -14,4 +14,5 @@ export LANG=de_DE.UTF-8 LANGUAGE=de
 # Sichtbarer Mauszeiger
 export XCURSOR_THEME=whiteglass XCURSOR_SIZE=32
 for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1/ && break; sleep 1; done
-exec /usr/bin/cage -s -- /usr/bin/cog http://127.0.0.1/
+# Meldungen der Seite (Fehler) landen im Protokoll des Kiosks und damit in der Diagnose
+exec /usr/bin/cage -s -- /usr/bin/cog --enable-write-console-messages-to-stdout=true "http://127.0.0.1/?kiosk=1&lang=de"

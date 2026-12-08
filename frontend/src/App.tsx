@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { get, post, UpdateSummary } from "./api";
 import { LangProvider, LangSwitch, T } from "./i18n";
 import { JobsProvider } from "./jobs";
+import { KioskLinks } from "./kiosk";
 import { Login } from "./pages/Login";
 import { Network } from "./pages/Network";
 import { Settings } from "./pages/Settings";
@@ -27,6 +28,7 @@ export function App() {
   return (
     <LangProvider>
       <Shell />
+      <KioskLinks />
     </LangProvider>
   );
 }

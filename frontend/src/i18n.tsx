@@ -5,12 +5,15 @@ import { createContext, ReactNode, useContext, useState } from "react";
 export type Lang = "de" | "en";
 
 function initial(): Lang {
+  // Der Kiosk startet mit ?lang=de (Sprache des Geräts)
+  const fromUrl = new URLSearchParams(location.search).get("lang");
   try {
     const saved = localStorage.getItem("cnos-lang");
     if (saved === "de" || saved === "en") return saved;
   } catch {
-    /* Speicher gesperrt: Sprache des Browsers */
+    /* Speicher gesperrt: Sprache aus der Adresse oder des Browsers */
   }
+  if (fromUrl === "de" || fromUrl === "en") return fromUrl;
   return navigator.language?.toLowerCase().startsWith("de") ? "de" : "en";
 }
 
@@ -25,6 +28,7 @@ export const useLang = () => useContext(Ctx);
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setState] = useState<Lang>(current);
   const setLang = (l: Lang) => {
+    console.info("CNOS: Sprache", l);
     current = l;
     try {
       localStorage.setItem("cnos-lang", l);

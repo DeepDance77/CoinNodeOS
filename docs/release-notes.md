@@ -4,6 +4,8 @@ CoinNodeOS (Beta)
 - Deutsche Tastatur am Gerät: im Kiosk, auf der Textkonsole und im Installer. Vorher war im Kiosk die englische Belegung aktiv (Y und Z vertauscht, Sonderzeichen woanders), dadurch passte das Passwort nicht.
 - Alle Passwortfelder haben ein Auge zum Anzeigen und Verbergen des Passworts.
 - Kiosk startet auf Deutsch und zeigt einen gut sichtbaren Mauszeiger.
+- Kiosk: Apps und Hilfe-Seiten öffnen sich in einem Fenster mit „Zurück zu CoinNodeOS“, statt die Oberfläche zu ersetzen.
+- WLAN: Stromsparen ist aus, damit das Gerät im WLAN zuverlässig erreichbar bleibt.
 - PC-Installer: Das Auswahlfenster erscheint zuverlässig und wird nicht mehr von Startmeldungen überdeckt.
 
 **Neu in 0.4.1**

@@ -132,15 +132,19 @@ b = pressed(w, h, px)
 print("Bildschirm", w, "x", h, "gedrückter Sprachknopf", b)
 if b:
     bw = b[2] - b[0] + 1
-    # Ist DE gedrückt (links), auf EN klicken (rechts daneben)
-    tx = b[2] + bw // 2 + 2
-    click(tx, (b[1] + b[3]) // 2, w, h)
-    time.sleep(3)
-    w, h, px2 = shot("/tmp/k2.ppm")
-    b2 = pressed(w, h, px2)
-    print("nach dem Klick", b2)
-    print("KLICK-OK" if b2 and b2[0] > b[2] else "KLICK-OHNE-WIRKUNG")
+    ok = False
+    for tx in (b[0] - bw // 2 - 2, b[2] + bw // 2 + 2):   # erst links, dann rechts vom gedrückten Knopf
+        click(tx, (b[1] + b[3]) // 2, w, h)
+        time.sleep(3)
+        w, h, px2 = shot("/tmp/k2.ppm")
+        b2 = pressed(w, h, px2)
+        print("Klick bei x =", tx, "danach gedrückt:", b2)
+        if b2 and b2 != b:
+            ok = True
+            break
+    print("KLICK-OK" if ok else "KLICK-OHNE-WIRKUNG")
 PY
+  curl -fs "${C[@]}" "$B/api/diagnostics" | sed -n '/^Kiosk/,$p' | grep -i "cnos\|console\|error\|fehler" | tail -20 || true
   grep -q '"active":true' /tmp/kiosk.json || { echo "Kiosk läuft nicht"; exit 1; }
   [ "$(cat /tmp/kiosk-colors 2>/dev/null || echo 0)" -gt 10 ] || { echo "Kiosk-Bild ist leer"; exit 1; }
 fi
