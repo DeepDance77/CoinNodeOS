@@ -23,6 +23,7 @@ jobs:
   payload:
     name: Tests und Oberfläche
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,8 +31,8 @@ jobs:
           python-version: "3.13"
       - name: Backend-Tests
         run: |
-          pip install -r backend/requirements.txt pytest httpx
-          cd backend && python -m pytest -q
+          pip install -r backend/requirements.txt pytest httpx pytest-timeout
+          cd backend && python -m pytest -q --timeout=120
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

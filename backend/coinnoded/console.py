@@ -13,6 +13,7 @@ import pty
 import secrets
 import signal
 import struct
+import subprocess
 import termios
 import threading
 import time
@@ -58,12 +59,15 @@ def _set_size(fd: int, rows: int, cols: int) -> None:
 async def session(ws) -> None:
     """Verbindet einen WebSocket mit einer neuen Shell. Nachrichten vom Browser: Text = Eingabe,
     JSON {"resize": [rows, cols]} = Fenstergröße."""
-    pid, fd = pty.fork()
-    if pid == 0:  # Kindprozess: die Shell
-        env = {"TERM": "xterm-256color", "HOME": "/root", "LANG": os.environ.get("LANG", "C.UTF-8"),
-               "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
-        os.chdir("/root" if os.path.isdir("/root") else "/")
-        os.execve(SHELL, [SHELL, "-l"], env)
+    # Kein fork() im laufenden Dienst (der hat Threads): setsid startet die Shell in einer neuen Sitzung
+    # und macht das Terminal zu ihrem Steuerterminal (Strg+C, Jobs).
+    fd, slave = pty.openpty()
+    env = {"TERM": "xterm-256color", "HOME": "/root", "LANG": os.environ.get("LANG", "C.UTF-8"),
+           "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"}
+    proc = subprocess.Popen(["setsid", "--ctty", SHELL, "-l"], stdin=slave, stdout=slave, stderr=slave, env=env,
+                            cwd="/root" if os.access("/root", os.X_OK) else "/", close_fds=True)
+    os.close(slave)
+    pid = proc.pid
     loop = asyncio.get_running_loop()
     queue: asyncio.Queue[bytes | None] = asyncio.Queue()
 
@@ -113,11 +117,11 @@ async def session(ws) -> None:
         except (ValueError, OSError):
             pass
         try:
-            os.kill(pid, signal.SIGHUP)
-        except ProcessLookupError:
+            os.killpg(pid, signal.SIGHUP)
+        except (ProcessLookupError, PermissionError):
             pass
         os.close(fd)
         try:
-            os.waitpid(pid, os.WNOHANG)
-        except ChildProcessError:
-            pass
+            proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            proc.kill()
