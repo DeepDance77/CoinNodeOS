@@ -13,7 +13,8 @@ qemu-system-x86_64 $ACCEL -m 4096 -smp 2 \
   -drive if=pflash,format=raw,file="$VARS" \
   -drive file="$DISK",format=raw,if=virtio $EXTRA_ARGS \
   -netdev user,id=n0,hostfwd=tcp::8080-:80 -device virtio-net-pci,netdev=n0 \
-  -display none -serial file:/tmp/serial.log -pidfile /tmp/qemu.pid -daemonize
+  -vga virtio -display none -monitor unix:/tmp/qmon,server,nowait \
+  -serial file:/tmp/serial.log -pidfile /tmp/qemu.pid -daemonize
 trap 'kill "$(cat /tmp/qemu.pid)" 2>/dev/null || true' EXIT
 B=http://127.0.0.1:8080
 for i in $(seq 1 90); do
@@ -62,5 +63,18 @@ if [ -n "$EXTRA" ]; then
   [ "$MP2" = "null" ]
   curl -f "${C[@]}" -X POST "$B/api/drives/$UUID/mount" -d '{"auto_mount":true}'; echo
   echo "Laufwerkstest bestanden"
+fi
+if [ "${KIOSK:-0}" = 1 ]; then
+  echo "Kiosk-Test"
+  curl -f "${C[@]}" "$B/api/kiosk" | jq -c .
+  curl -f "${C[@]}" -X POST "$B/api/kiosk/enabled" -d '{"on":true}' | jq -c .
+  sleep 60
+  curl -f "${C[@]}" "$B/api/kiosk" | jq -c .
+  python3 - <<'PY'
+import socket, time
+s = socket.socket(socket.AF_UNIX); s.connect("/tmp/qmon"); time.sleep(0.5); s.recv(4096)
+s.sendall(b"screendump /tmp/kiosk.ppm\n"); time.sleep(2); s.close()
+PY
+  ls -la /tmp/kiosk.ppm || true
 fi
 echo "Funktionstest bestanden"

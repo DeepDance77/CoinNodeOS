@@ -1,6 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { del, get, post } from "../api";
+import { fmtBytes } from "../api";
 import { LangSwitch, T } from "../i18n";
+import { HelpSection } from "./Help";
 
 type SshState = { user: string; active: boolean; enabled: boolean; password_login: boolean; keys: { index: number; fingerprint: string; comment: string }[] };
 type Msg = { ok: boolean; text: string } | null;
@@ -66,7 +68,13 @@ export function Settings({ version, onLogout }: { version: string; onLogout: () 
         </form>
       </section>
 
+      <HelpSection />
+
       <SshSection />
+
+      <KioskSection />
+
+      <ConsoleSection />
 
       <section className="card stack-sm">
         <h2>{T("Gerät", "Device")}</h2>
@@ -171,6 +179,108 @@ function SshSection() {
         <button type="submit" className="btn">{T("Schlüssel hinzufügen", "Add key")}</button>
       </form>
       {msg && <p className={msg.ok ? "success" : "error"}>{msg.text}</p>}
+    </section>
+  );
+}
+
+type KioskState = { installed: boolean; enabled: boolean; active: boolean; monitors: string[]; memory: number | null };
+
+function KioskSection() {
+  const [st, setSt] = useState<KioskState | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = () => get<KioskState>("/api/kiosk").then(setSt).catch((e) => setErr(e.message));
+  useEffect(() => {
+    load();
+  }, []);
+  const toggle = async () => {
+    if (!st) return;
+    setErr(null);
+    try {
+      setSt(await post<KioskState>("/api/kiosk/enabled", { on: !st.enabled }));
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <section className="card stack-sm">
+      <div className="section-head">
+        <h2>{T("Kiosk am Monitor", "Kiosk on a monitor")}</h2>
+        {st && <span className={`status ${st.active ? "ok" : "off"}`}>● {st.active ? T("läuft", "running") : st.enabled ? T("an, wartet auf Monitor", "on, waiting for a monitor") : T("aus", "off")}</span>}
+      </div>
+      <p className="muted">
+        {T(
+          "Zeigt die Oberfläche direkt auf einem Monitor am Gerät, mit Tastatur und Maus. Der Zugang über den Browser bleibt. Braucht etwa 150 bis 250 MB RAM, solange ein Monitor angeschlossen ist.",
+          "Shows the interface directly on a monitor connected to the device, with keyboard and mouse. Browser access stays. Needs about 150 to 250 MB RAM while a monitor is connected.",
+        )}
+      </p>
+      {st && (
+        <p className="small">
+          {st.monitors.length ? `${T("Monitor erkannt", "Monitor detected")}: ${st.monitors.join(", ")}` : T("Kein Monitor erkannt.", "No monitor detected.")}
+          {st.memory ? ` · ${T("RAM jetzt", "RAM now")}: ${fmtBytes(st.memory)}` : ""}
+        </p>
+      )}
+      {st && (
+        <div className="row">
+          <button type="button" className={`btn ${st.enabled ? "" : "primary"}`} disabled={!st.installed} onClick={toggle}>
+            {st.enabled ? T("Kiosk ausschalten", "Turn kiosk off") : T("Kiosk einschalten", "Turn kiosk on")}
+          </button>
+          {!st.installed && <span className="muted small">{T("In diesem Image nicht enthalten.", "Not included in this image.")}</span>}
+        </div>
+      )}
+      {err && <p className="error">{err}</p>}
+    </section>
+  );
+}
+
+function ConsoleSection() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    get<{ enabled: boolean }>("/api/console").then((r) => setOn(r.enabled)).catch(() => {});
+  }, []);
+  const set = async (value: boolean) => {
+    setErr(null);
+    try {
+      const r = await post<{ enabled: boolean }>("/api/console/enabled", { on: value, password: pw });
+      setOn(r.enabled);
+      setPw("");
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  return (
+    <section className="card stack-sm" id="konsole">
+      <div className="section-head">
+        <h2>{T("Konsole", "Console")}</h2>
+        {on != null && <span className={`status ${on ? "warn" : "off"}`}>● {on ? T("an", "on") : T("aus", "off")}</span>}
+      </div>
+      <p className="muted">
+        {T(
+          "Eine Kommandozeile als root im Browser. Damit lässt sich alles auf dem Gerät ändern. Schalte sie nur ein, wenn du sie brauchst. Vor jedem Öffnen fragt CoinNodeOS nach dem Passwort.",
+          "A root command line in the browser. It can change everything on the device. Only turn it on when you need it. CoinNodeOS asks for the password before every session.",
+        )}
+      </p>
+      {on === false && (
+        <form
+          className="row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            set(true);
+          }}
+        >
+          <label htmlFor="con-on-pw" className="sr-only">{T("Passwort der Oberfläche", "Interface password")}</label>
+          <input id="con-on-pw" type="password" placeholder={T("Passwort der Oberfläche", "Interface password")} value={pw} onChange={(e) => setPw(e.target.value)} required />
+          <button type="submit" className="btn">{T("Konsole einschalten", "Turn console on")}</button>
+        </form>
+      )}
+      {on && (
+        <div className="row">
+          <a className="btn primary" href="#/konsole">{T("Konsole öffnen", "Open console")}</a>
+          <button type="button" className="btn" onClick={() => set(false)}>{T("Konsole ausschalten", "Turn console off")}</button>
+        </div>
+      )}
+      {err && <p className="error">{err}</p>}
     </section>
   );
 }

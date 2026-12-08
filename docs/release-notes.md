@@ -1,5 +1,12 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.0**
+- WLAN für Raspberry Pi und PC unter „Netzwerk“: Netze suchen, verbinden, trennen, vergessen, Land einstellen. Das PC-Image bringt Treiber für die gängigen WLAN-Chips mit (Intel, Realtek, Atheros, Broadcom, MediaTek).
+- Kiosk: Die Oberfläche erscheint direkt am angeschlossenen Monitor. Ab Werk aus, einschalten unter Einstellungen.
+- Konsole: eine Kommandozeile im Browser. Ab Werk aus, Passwort vor jedem Öffnen.
+- Hilfe und Support: Diagnose kopieren oder als Datei speichern, ohne Passwörter und Schlüssel.
+- Anmeldungen bleiben nach einem Neustart erhalten.
+
 **Neu in 0.3.0**
 - Flotten-Übersicht auf der Startseite: Gesamt-Hashrate, Hashrate pro Pool und jeder Miner mit Temperatur, Leistung, J/TH, Lüfter, Shares und bester Difficulty.
 - Deutsch und Englisch mit Umschalter.

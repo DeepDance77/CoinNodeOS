@@ -174,8 +174,16 @@ jobs:
           xz -dc out/coinnodeos-*-pc-amd64.img.xz > /tmp/sys.img
           qemu-img resize -f raw /tmp/sys.img 16G
           qemu-img create -f raw /tmp/extra.img 4G
-          scripts/qemu-test.sh /tmp/sys.img 12000000000 "" /tmp/extra.img
+          KIOSK=1 scripts/qemu-test.sh /tmp/sys.img 12000000000 "" /tmp/extra.img
           rm -f /tmp/sys.img
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qemu-screens
+          path: |
+            /tmp/kiosk.ppm
+            /tmp/serial.log
+          retention-days: 3
       - name: Test USB-Installer (installiert auf leere Platte, dann Start von der Platte)
         run: |
           xz -dc out/coinnodeos-*-pc-installer-amd64.img.xz > /tmp/inst.img

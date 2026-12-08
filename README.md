@@ -9,14 +9,17 @@ Ein schlankes Linux-System für Coin-Nodes, gemacht für den **Raspberry Pi 5 (8
 - Auslastung sehen: CPU, RAM, Temperatur, Drosselung und Unterspannung beim Pi, Speicher, Netzwerk, RAM pro App
 - Externe Laufwerke einbinden (USB-Stick, USB-SSD, Festplatte) und Node-Daten darauf auslagern
 - Node-Backup auf einen Stick und Wiederherstellung auf einem anderen CoinNodeOS, ohne neu zu synchronisieren
-- Fernzugriff mit Tailscale
+- Fernzugriff mit Tailscale, WLAN für Pi und PC
+- Kiosk: die Oberfläche direkt am Monitor des Geräts (ab Werk aus)
+- Konsole im Browser (ab Werk aus, Passwort vor jedem Öffnen)
+- Hilfe: Diagnose zum Kopieren für den Discord-Support
 - Login mit Passwort, Oberfläche auf Deutsch und Englisch
 - SSH-Zugang in den Einstellungen (an/aus, Passwort, Schlüssel)
 - Updates für CoinNodeOS (auch zurück auf ältere Versionen), Apps und Debian-Pakete, immer mit Rückfrage
 
 Jeder Miner meldet sich direkt bei der Node an, die er minen soll, zum Beispiel `stratum+tcp://<IP-des-Pi>:9876` für Peercoin.
 
-**Status:** Version 0.3, Beta.
+**Status:** Version 0.4, Beta.
 
 ## Installation
 
@@ -44,7 +47,7 @@ Die fertigen Images liegen unter [Releases](../../releases).
 
 Wer das System lieber direkt auf eine SSD schreibt (z. B. an einem anderen Rechner), nimmt `coinnodeos-…-pc-amd64.img.xz` und schreibt es mit balenaEtcher auf die SSD.
 
-Netzwerk gibt es nur per Kabel; WLAN kommt später.
+WLAN richtest du nach dem ersten Start unter „Netzwerk“ ein. Für den ersten Start braucht der PC ein Netzwerkkabel, oder du richtest das WLAN im Kiosk am Monitor ein.
 
 ### SSH
 

@@ -55,7 +55,21 @@ def fake(cmd, timeout=60, env=None, cwd=None):
     if cmd[0] == "umount":
         MOUNTED.discard(cmd[-1].rsplit("/", 1)[-1])
         return run.Result(0, "", "")
-    if cmd[0] in ("chattr", "chown", "systemctl", "sync", "rsync"):
+    if cmd[0] == "nmcli":
+        if "device" in cmd and "wifi" not in cmd and "-t" in cmd:
+            return run.Result(0, "wlan0:wifi:connected:FRITZ!Box 7590\neth0:ethernet:connected:Wired connection 1\n", "")
+        if cmd[1:3] == ["radio", "wifi"] and len(cmd) == 3:
+            return run.Result(0, "enabled\n", "")
+        if "list" in cmd:
+            return run.Result(0, "*:FRITZ!Box 7590:82:WPA2\n:Vodafone-5G:61:WPA2 WPA3\n:Gast:44:\n:Telekom-ABCD:28:WPA2\n", "")
+        if "show" in cmd:
+            return run.Result(0, "FRITZ!Box 7590:802-11-wireless\n", "")
+        return run.Result(0, "", "")
+    if cmd[:3] == ["iw", "reg", "get"]:
+        return run.Result(0, "country DE: DFS-ETSI\n", "")
+    if cmd[:2] == ["systemctl", "is-enabled"] or cmd[:2] == ["systemctl", "is-active"]:
+        return run.Result(1, "disabled\n", "")
+    if cmd[0] in ("chattr", "chown", "systemctl", "sync", "rsync", "rfkill", "journalctl"):
         return run.Result(0, "", "")
     if cmd[0] == "tailscale":
         return run.Result(0, json.dumps({"BackendState": "NeedsLogin", "AuthURL": "", "Self": {}}), "")

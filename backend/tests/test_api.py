@@ -82,7 +82,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("COINNODEOS_ROOT", str(tmp_path / "root"))
     fake = FakeDocker(src)
     monkeypatch.setattr(run, "RUNNER", fake)
-    auth._sessions.clear()
+    auth.reset_cache()
     auth._fails.clear()
     from coinnoded.main import app
     return TestClient(app), fake

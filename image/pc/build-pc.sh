@@ -48,11 +48,12 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends linux-image-amd64 initramfs-tools firmware-linux-free firmware-realtek \
   systemd-resolved openssh-server sudo locales tzdata less nano cloud-guest-utils gdisk fdisk e2fsprogs \
+  firmware-iwlwifi firmware-atheros firmware-brcm80211 firmware-misc-nonfree firmware-libertas wireless-regdb \
   iputils-ping kmod netbase
 echo "de_DE.UTF-8 UTF-8" > /etc/locale.gen; echo "en_US.UTF-8 UTF-8" >> /etc/locale.gen; locale-gen
 echo LANG=de_DE.UTF-8 > /etc/default/locale
 ln -sf /usr/share/zoneinfo/Europe/Berlin /etc/localtime
-systemctl enable systemd-networkd systemd-resolved ssh coinnodeos-firstboot
+systemctl enable systemd-resolved ssh coinnodeos-firstboot
 useradd -m -s /bin/bash -G sudo coinnode
 echo 'coinnode:coinnode' | chpasswd
 chage -d 0 coinnode

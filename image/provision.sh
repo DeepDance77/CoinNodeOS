@@ -11,7 +11,9 @@ ARCH="$(dpkg --print-architecture)"
 
 apt-get update
 apt-get install -y --no-install-recommends ca-certificates curl gnupg git python3 python3-venv avahi-daemon iproute2 jq \
-  rsync gdisk parted e2fsprogs exfatprogs dosfstools
+  rsync gdisk parted e2fsprogs exfatprogs dosfstools \
+  network-manager wpasupplicant iw rfkill \
+  cage cog fonts-dejavu-core
 
 # Docker (offizielles Repository) und Tailscale (offizielles Repository)
 install -m 0755 -d /etc/apt/keyrings
@@ -33,7 +35,10 @@ python3 -m venv /opt/coinnodeos/venv
 cp -a "$SRC/image/rootfs/." /
 chmod 700 /var/lib/coinnodeos
 
-systemctl enable docker.service containerd.service tailscaled.service avahi-daemon.service coinnoded.service
+systemctl enable docker.service containerd.service tailscaled.service avahi-daemon.service coinnoded.service NetworkManager.service
+systemctl disable coinnodeos-kiosk.service 2>/dev/null || true   # Kiosk ab Werk aus
+# Benutzer für den Kiosk: Zugriff auf Grafik und Eingabe
+for g in video render input; do getent group "$g" >/dev/null && usermod -aG "$g" coinnode 2>/dev/null || true; done
 
 if [ "$TARGET" = pi ]; then
   # 4-KB-Kernel: das offizielle eCash-Programm (jemalloc) stürzt mit den 16-KB-Seiten des Pi-5-Kernels ab.

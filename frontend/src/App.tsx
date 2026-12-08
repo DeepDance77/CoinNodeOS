@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { get, post, UpdateSummary } from "./api";
 import { LangProvider, LangSwitch, T } from "./i18n";
 import { JobsProvider } from "./jobs";
@@ -10,11 +10,14 @@ import { Storage } from "./pages/Storage";
 import { Store } from "./pages/Store";
 import { Updates } from "./pages/Updates";
 
+const Console = lazy(() => import("./pages/Console"));
+
 const PAGE_IDS = ["start", "store", "speicher", "netzwerk", "updates", "einstellungen"] as const;
-type PageId = (typeof PAGE_IDS)[number];
+type PageId = (typeof PAGE_IDS)[number] | "konsole";
 
 function currentPage(): PageId {
   const h = location.hash.replace(/^#\/?/, "").split("/")[0];
+  if (h === "konsole") return "konsole";
   return (PAGE_IDS as readonly string[]).includes(h) ? (h as PageId) : "start";
 }
 
@@ -60,7 +63,7 @@ function Shell() {
   if (!auth) return <div className="splash"><img src="/logo.svg" alt="" width={72} height={72} /></div>;
   if (!auth.logged_in) return <Login setup={!auth.setup} onDone={refresh} />;
 
-  const labels: Record<PageId, string> = {
+  const labels: Record<(typeof PAGE_IDS)[number], string> = {
     start: T("Start", "Home"),
     store: "App Store",
     speicher: T("Speicher & Backup", "Storage & backup"),
@@ -78,7 +81,7 @@ function Shell() {
           </a>
           <nav aria-label={T("Hauptmenü", "Main menu")} className="nav">
             {PAGE_IDS.map((id) => (
-              <a key={id} href={`#/${id}`} aria-current={page === id ? "page" : undefined}>
+              <a key={id} href={`#/${id}`} aria-current={page === id || (id === "einstellungen" && page === "konsole") ? "page" : undefined}>
                 {labels[id]}
                 {id === "updates" && upd && upd.count > 0 && <span className="badge">{upd.count}</span>}
               </a>
@@ -103,6 +106,11 @@ function Shell() {
         {page === "speicher" && <Storage />}
         {page === "netzwerk" && <Network />}
         {page === "updates" && <Updates onChange={loadUpd} />}
+        {page === "konsole" && (
+          <Suspense fallback={<p className="muted">…</p>}>
+            <Console />
+          </Suspense>
+        )}
         {page === "einstellungen" && <Settings version={auth.version} onLogout={() => post("/api/auth/logout").finally(refresh)} />}
       </main>
       <footer className="footer">

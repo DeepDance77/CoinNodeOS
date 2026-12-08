@@ -1,0 +1,6 @@
+#!/bin/sh
+# Erfolg, wenn an irgendeinem Anschluss ein Monitor erkannt wird (für den Kiosk).
+for s in /sys/class/drm/card*-*/status; do
+  [ -f "$s" ] && [ "$(cat "$s")" = connected ] && exit 0
+done
+exit 1

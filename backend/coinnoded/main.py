@@ -5,11 +5,12 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket
+from fastapi.responses import PlainTextResponse
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from . import VERSION, apps, auth, backup, config, jobs, miners, ssh, storage, stores, system, tailscale, updates
+from . import VERSION, apps, auth, backup, config, console, diagnostics, jobs, kiosk, miners, ssh, storage, stores, system, tailscale, updates, wifi
 from .i18n import LANG, L, pick
 from .run import run
 
@@ -107,6 +108,21 @@ class SshPasswordIn(BaseModel):
 
 class VersionIn(BaseModel):
     version: str
+
+
+class PasswordToggleIn(BaseModel):
+    on: bool
+    password: str = ""
+
+
+class WifiConnectIn(BaseModel):
+    ssid: str
+    password: str | None = None
+    hidden: bool = False
+
+
+class CountryIn(BaseModel):
+    country: str
 
 
 class RestoreIn(BaseModel):
@@ -440,6 +456,110 @@ def updates_packages(refresh: bool = False):
 @app.post("/api/updates/packages")
 def updates_packages_install():
     return _job("packages", "os", lambda log: updates.upgrade_packages(log))
+
+
+# --- WLAN ---------------------------------------------------------------------------------------------------
+
+def _wifi(fn):
+    try:
+        return fn()
+    except wifi.WifiError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/wifi")
+def wifi_status(rescan: bool = False):
+    return wifi.status(rescan=rescan)
+
+
+@app.post("/api/wifi/enabled")
+def wifi_enabled(body: ToggleIn):
+    _wifi(lambda: wifi.set_enabled(body.on))
+    return wifi.status()
+
+
+@app.post("/api/wifi/country")
+def wifi_country(body: CountryIn):
+    _wifi(lambda: wifi.set_country(body.country))
+    return wifi.status()
+
+
+@app.post("/api/wifi/connect")
+def wifi_connect(body: WifiConnectIn):
+    _wifi(lambda: wifi.connect(body.ssid, body.password, body.hidden))
+    return wifi.status()
+
+
+@app.post("/api/wifi/disconnect")
+def wifi_disconnect():
+    wifi.disconnect()
+    return wifi.status()
+
+
+@app.delete("/api/wifi/saved/{name}")
+def wifi_forget(name: str):
+    _wifi(lambda: wifi.forget(name))
+    return wifi.status()
+
+
+# --- Kiosk und Konsole ---------------------------------------------------------------------------------------
+
+@app.get("/api/kiosk")
+def kiosk_status():
+    return kiosk.status()
+
+
+@app.post("/api/kiosk/enabled")
+def kiosk_enabled(body: ToggleIn):
+    try:
+        return kiosk.set_enabled(body.on)
+    except kiosk.KioskError as e:
+        raise HTTPException(400, str(e))
+
+
+def _check_ui_password(pw: str) -> None:
+    if not auth.verify_password(pw, config.load().get("password_hash")):
+        raise HTTPException(401, L("Das Passwort der Oberfläche stimmt nicht.", "The interface password is wrong."))
+
+
+@app.get("/api/console")
+def console_state():
+    return {"enabled": console.enabled()}
+
+
+@app.post("/api/console/enabled")
+def console_enabled(body: PasswordToggleIn):
+    if body.on:
+        _check_ui_password(body.password)
+    console.set_enabled(body.on)
+    return {"enabled": console.enabled()}
+
+
+@app.post("/api/console/ticket")
+def console_ticket(body: PasswordIn):
+    if not console.enabled():
+        raise HTTPException(403, L("Die Konsole ist ausgeschaltet.", "The console is turned off."))
+    _check_ui_password(body.password)
+    return {"ticket": console.new_ticket()}
+
+
+@app.websocket("/api/console/ws")
+async def console_ws(ws: WebSocket):
+    # WebSockets laufen nicht durch die Middleware oben: alles hier prüfen.
+    host = (ws.headers.get("host") or "").lower()
+    origin = (ws.headers.get("origin") or "").lower()
+    ok = (console.enabled() and auth.valid_session(ws.cookies.get(auth.SESSION_COOKIE))
+          and origin.split("://", 1)[-1] == host and console.use_ticket(ws.query_params.get("ticket")))
+    if not ok:
+        await ws.close(code=4403)
+        return
+    await ws.accept()
+    await console.session(ws)
+
+
+@app.get("/api/diagnostics", response_class=PlainTextResponse)
+def diagnostics_report():
+    return diagnostics.report()
 
 
 # --- Tailscale -------------------------------------------------------------------------------------------------

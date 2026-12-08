@@ -43,7 +43,7 @@ def server():
 @pytest.fixture
 def root(tmp_path, monkeypatch):
     monkeypatch.setenv("COINNODEOS_ROOT", str(tmp_path / "root"))
-    auth._sessions.clear()
+    auth.reset_cache()
     return tmp_path
 
 

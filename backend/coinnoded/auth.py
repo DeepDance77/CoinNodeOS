@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
+import os
 import secrets
 import threading
 import time
@@ -52,6 +54,7 @@ def set_password(password: str) -> None:
     config.update(lambda d: d.__setitem__("password_hash", h))
     with _lock:
         _sessions.clear()
+        _store()
 
 
 def too_many_failures(client: str) -> bool:
@@ -67,10 +70,52 @@ def note_failure(client: str) -> None:
         _fails.setdefault(client, []).append(time.time())
 
 
+# Sitzungen überleben einen Neustart (wichtig für den Kiosk). Gespeichert wird nur ein Hash des Cookies.
+_loaded = False
+
+
+def _key(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _file():
+    return config.root() / "sessions.json"
+
+
+def _load() -> None:
+    global _loaded
+    if _loaded:
+        return
+    _loaded = True
+    try:
+        data = json.loads(_file().read_text(encoding="utf-8"))
+        now = time.time()
+        _sessions.update({k: float(v) for k, v in data.items() if float(v) > now})
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def _store() -> None:
+    try:
+        f = _file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_sessions), encoding="utf-8")
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, f)
+    except OSError:
+        pass
+
+
 def new_session() -> str:
     token = secrets.token_urlsafe(32)
     with _lock:
-        _sessions[token] = time.time() + SESSION_SECONDS
+        _load()
+        now = time.time()
+        for k in [k for k, v in _sessions.items() if v < now]:
+            _sessions.pop(k, None)
+        _sessions[_key(token)] = now + SESSION_SECONDS
+        _store()
     return token
 
 
@@ -78,15 +123,26 @@ def valid_session(token: str | None) -> bool:
     if not token:
         return False
     with _lock:
-        exp = _sessions.get(token)
+        _load()
+        exp = _sessions.get(_key(token))
         if exp is None:
             return False
         if exp < time.time():
-            _sessions.pop(token, None)
+            _sessions.pop(_key(token), None)
             return False
         return True
 
 
 def end_session(token: str | None) -> None:
     with _lock:
-        _sessions.pop(token or "", None)
+        _load()
+        _sessions.pop(_key(token or ""), None)
+        _store()
+
+
+def reset_cache() -> None:
+    """Nur für Tests."""
+    global _loaded
+    with _lock:
+        _sessions.clear()
+        _loaded = False

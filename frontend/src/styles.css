@@ -173,3 +173,9 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
   .topbar-right { width: 100%; justify-content: space-between; order: -1; }
   .pool-bar { grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) auto; }
 }
+
+.terminal { height: min(70vh, 640px); background: #0a0d1c; border: 1px solid var(--border); border-radius: 14px; padding: 8px; overflow: hidden; }
+.wifi-list li { flex-wrap: wrap; }
+.signal { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; margin-right: 8px; }
+.signal i { width: 4px; background: #343b66; border-radius: 1px; }
+.signal i.on { background: var(--ok); }
