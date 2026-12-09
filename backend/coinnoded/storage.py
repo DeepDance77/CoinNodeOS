@@ -138,7 +138,41 @@ def _write_fstab() -> None:
     tmp = FSTAB.with_name(FSTAB.name + ".coinnodeos-tmp")
     tmp.write_text(new, encoding="utf-8")
     os.replace(tmp, FSTAB)
+    _write_docker_order(known)
     run(["systemctl", "daemon-reload"], timeout=30)
+
+
+SYSTEMD_DIR = Path(os.environ.get("COINNODEOS_SYSTEMD_DIR", "/etc/systemd/system"))
+
+
+def mount_unit(mp: Path) -> str:
+    """Name der systemd-Einheit für einen Einhängepunkt (wie `systemd-escape --path --suffix=mount`)."""
+    parts = [p for p in str(mp).split("/") if p]
+    esc = []
+    for part in parts:
+        out = ""
+        for i, ch in enumerate(part):
+            if ch.isalnum() or ch in ":_" or (ch == "." and i > 0):
+                out += ch
+            else:
+                out += "".join(f"\\x{b:02x}" for b in ch.encode())
+        esc.append(out)
+    return "-".join(esc) + ".mount"
+
+
+def _write_docker_order(known: dict) -> None:
+    """Docker startet erst, wenn die Laufwerke eingebunden sind (oder ihr Warten aufgegeben wurde).
+    Sonst starten Apps vor ihrem Laufwerk und hängen."""
+    units = [mount_unit(mount_point(u)) for u, d in sorted(known.items()) if d.get("auto_mount") and d.get("fstype") in SUPPORTED]
+    drop = SYSTEMD_DIR / "docker.service.d" / "coinnodeos-drives.conf"
+    try:
+        if not units:
+            drop.unlink(missing_ok=True)
+            return
+        drop.parent.mkdir(parents=True, exist_ok=True)
+        drop.write_text("# Von CoinNodeOS geschrieben: erst Laufwerke einbinden, dann Docker starten\n[Unit]\nAfter=" + " ".join(units) + "\n")
+    except OSError:
+        pass
 
 
 def _protect(mp: Path) -> None:
@@ -262,6 +296,7 @@ def format_disk(path: str, label: str, confirm: str, log=print) -> dict:
 def mount_known(log=print) -> None:
     """Beim Start: bekannte Laufwerke einbinden, falls systemd das noch nicht getan hat, und Einhängepunkte schützen."""
     MOUNT_BASE.mkdir(parents=True, exist_ok=True)
+    _write_docker_order(config.load().get("drives", {}))
     for uuid, d in config.load().get("drives", {}).items():
         mp = mount_point(uuid)
         _protect(mp)

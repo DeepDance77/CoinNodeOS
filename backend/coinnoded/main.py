@@ -24,6 +24,8 @@ async def lifespan(_app):
             storage.mount_known()
         except Exception as e:  # ein fehlendes Laufwerk darf den Start nie verhindern
             print(f"Laufwerke: {e}")
+        # Dienst, der die Apps beim Herunterfahren sauber beendet: muss laufen (nach einem Update erstmals)
+        run(["systemctl", "start", "--no-block", "coinnodeos-apps.service"], timeout=15)
     if os.environ.get("COINNODEOS_NO_UPDATE_CHECK") != "1":
         updates.start_background()
     yield
@@ -448,6 +450,17 @@ def updates_os(refresh: bool = False):
 @app.post("/api/updates/os")
 def updates_os_install(body: VersionIn):
     return _job("os-update", "os", lambda log: updates.install(body.version, log))
+
+
+@app.get("/api/updates/result")
+def updates_result():
+    """Letztes Update seit dem Start (für die Frage „neu laden oder neu starten?“). running = laufende Version."""
+    return {"result": updates.result(), "running": VERSION}
+
+
+@app.post("/api/updates/result/ack")
+def updates_result_ack():
+    return {"result": updates.ack_result(), "running": VERSION}
 
 
 @app.get("/api/updates/packages")

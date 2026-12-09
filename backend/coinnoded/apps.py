@@ -151,7 +151,7 @@ def install(app_id: str, log=print) -> None:
     def rec(d):
         d["installed"][app_id] = {"store": info["store"], "version": info["version"], "name": info["name"],
                                   "port": info["port"], "ports": info["ports"], "installed_at": int(time.time()),
-                                  "data_dir": str(ddir)}
+                                  "data_dir": str(ddir), "autostart": True}
     config.update(rec)
     log(L("Fertig", "Done"))
 
@@ -174,16 +174,32 @@ def start(app_id: str, log=print) -> None:
     if drive_missing(app_id):
         raise AppError(L("Das Laufwerk mit den Daten dieser App ist nicht eingebunden.", "The drive with this app's data is not mounted."))
     _compose(app_id, "up", "-d", log=log)
+    set_autostart(app_id, True)
+
+
+# Nodes brauchen beim Beenden Zeit, um ihre Datenbank sauber zu schreiben. Sonst prüfen sie beim nächsten Start
+# lange alles nach oder müssen neu synchronisieren.
+STOP_SECONDS = 300
 
 
 def stop(app_id: str, log=print) -> None:
     _require(app_id)
-    _compose(app_id, "stop", timeout=600, log=log)
+    _compose(app_id, "stop", "-t", str(STOP_SECONDS), timeout=STOP_SECONDS + 300, log=log)
+    set_autostart(app_id, False)
 
 
 def restart(app_id: str, log=print) -> None:
     _require(app_id)
-    _compose(app_id, "restart", timeout=600, log=log)
+    _compose(app_id, "restart", "-t", str(STOP_SECONDS), timeout=STOP_SECONDS + 300, log=log)
+    set_autostart(app_id, True)
+
+
+def set_autostart(app_id: str, on: bool) -> None:
+    """Merkt, ob die App beim Hochfahren starten soll (wer sie von Hand stoppt, will sie aus lassen)."""
+    def f(d):
+        if app_id in d["installed"]:
+            d["installed"][app_id]["autostart"] = on
+    config.update(f)
 
 
 def _require(app_id: str) -> None:

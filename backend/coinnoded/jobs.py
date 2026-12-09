@@ -24,7 +24,7 @@ def start(kind: str, target: str, fn) -> dict:
             raise Busy(L(f"Für {target} läuft schon eine Aufgabe.", f"A task is already running for {target}."))
         _busy.add(target)
         job = {"id": uuid.uuid4().hex[:12], "kind": kind, "target": target, "state": "running",
-               "log": [], "error": None, "started": time.time(), "finished": None}
+               "log": [], "progress": None, "error": None, "started": time.time(), "finished": None}
         _jobs[job["id"]] = job
         if len(_jobs) > MAX_JOBS:
             for old in sorted(_jobs.values(), key=lambda j: j["started"])[: len(_jobs) - MAX_JOBS]:
@@ -36,6 +36,11 @@ def start(kind: str, target: str, fn) -> dict:
             job["log"].extend(line for line in text.splitlines() if line.strip())
             del job["log"][:-200]
 
+    def progress(p: float) -> None:
+        with _lock:
+            job["progress"] = max(0, min(100, int(p)))
+
+    log.progress = progress  # Fortschritt in Prozent, wenn die Arbeit ihn kennt
     lang = LANG.get()
 
     def runner():
@@ -47,6 +52,8 @@ def start(kind: str, target: str, fn) -> dict:
             state, err = "failed", str(e)
         with _lock:
             job["state"], job["error"], job["finished"] = state, err, time.time()
+            if state == "done" and job["progress"] is not None:
+                job["progress"] = 100
             _busy.discard(target)
 
     threading.Thread(target=runner, name=f"job-{job['id']}", daemon=True).start()

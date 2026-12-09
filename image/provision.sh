@@ -36,7 +36,7 @@ cp -a "$SRC/image/rootfs/." /
 chmod 755 /usr/local/sbin/coinnodeos-*   # Ausführungsrechte gehen über Build-Artefakte verloren
 chmod 700 /var/lib/coinnodeos
 
-systemctl enable docker.service containerd.service tailscaled.service avahi-daemon.service coinnoded.service NetworkManager.service
+systemctl enable docker.service containerd.service tailscaled.service avahi-daemon.service coinnoded.service NetworkManager.service coinnodeos-apps.service
 systemctl disable coinnodeos-kiosk.service 2>/dev/null || true   # Kiosk ab Werk aus
 # Benutzer für den Kiosk: Zugriff auf Grafik und Eingabe
 /usr/local/sbin/coinnodeos-kiosk-user

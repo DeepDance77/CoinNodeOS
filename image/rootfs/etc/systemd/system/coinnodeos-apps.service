@@ -1,0 +1,19 @@
+[Unit]
+Description=CoinNodeOS: Apps beim Hochfahren starten und beim Herunterfahren sauber beenden
+# Läuft nach Docker. Beim Herunterfahren wird darum zuerst dieser Dienst beendet (stoppt die Apps mit genug Zeit),
+# danach erst Docker.
+After=docker.service network-online.target local-fs.target
+Wants=docker.service network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=PYTHONPATH=/opt/coinnodeos/current/backend
+Environment=COINNODEOS_ROOT=/var/lib/coinnodeos
+ExecStart=/opt/coinnodeos/venv/bin/python -m coinnoded.boot start
+ExecStop=/opt/coinnodeos/venv/bin/python -m coinnoded.boot stop
+TimeoutStartSec=20min
+TimeoutStopSec=10min
+
+[Install]
+WantedBy=multi-user.target

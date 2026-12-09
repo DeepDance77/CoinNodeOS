@@ -138,9 +138,20 @@ def test_os_update_and_rollback(root, server, monkeypatch):
     monkeypatch.setattr(updates, "BASE", inst)
     monkeypatch.setattr(updates, "RELEASES_URL", base + "/releases")
     monkeypatch.setattr(run, "RUNNER", lambda cmd, **kw: run.Result(0, "", ""))
+    monkeypatch.setattr(updates, "RUN_DIR", root / "run")
+    monkeypatch.setattr(updates, "REBOOT_FLAGS", [root / "reboot-required"])
     c = updates.check(force=True)
     assert c["latest"] == "9.9.9" and c["update_available"] is True and len(c["releases"]) == 1
-    updates.install("9.9.9", log=lambda *_: None)
+    seen = []
+
+    def log(*_):
+        pass
+
+    log.progress = seen.append
+    updates.install("9.9.9", log=log)
+    assert seen[-1] == 100 and seen == sorted(seen)
+    assert updates.result() == {**updates.result(), "kind": "os", "version": "9.9.9", "reboot": False, "acked": False}
+    assert updates.ack_result()["acked"] is True
     assert (inst / "current").resolve() == (inst / "versions/9.9.9").resolve()
     assert (inst / "versions/9.9.9/web/index.html").exists()
     # zurück auf die laufende Version: liegt lokal, kein Download nötig

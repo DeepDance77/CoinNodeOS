@@ -189,3 +189,14 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .kiosk-bar .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .kiosk-frame iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 .kiosk-hint { position: absolute; bottom: 0; left: 0; right: 0; margin: 0; padding: 6px 14px; font-size: 12px; text-align: center; background: rgba(10, 14, 34, 0.85); }
+.job-progress { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
+.job-progress .log { grid-column: 1 / -1; margin: 0; }
+.job-progress .pct { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 4.5em; text-align: right; }
+.bar { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; position: relative; }
+.bar > span { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #6d5dfc, #c46bff); transition: width 0.4s ease; }
+.bar.indeterminate > span { width: 35%; position: absolute; animation: bar-slide 1.4s ease-in-out infinite; }
+@keyframes bar-slide { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .bar.indeterminate > span { animation: none; width: 100%; opacity: 0.5; } }
+.modal-back { position: fixed; inset: 0; z-index: 90; background: rgba(5, 8, 20, 0.7); display: grid; place-items: center; padding: 16px; }
+.modal { max-width: 460px; width: 100%; }
+.modal h2 { margin: 0; }

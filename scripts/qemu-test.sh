@@ -150,4 +150,11 @@ PY
   grep -q '"active":true' /tmp/kiosk.json || { echo "Kiosk läuft nicht"; exit 1; }
   [ "$(cat /tmp/kiosk-colors 2>/dev/null || echo 0)" -gt 10 ] || { echo "Kiosk-Bild ist leer"; exit 1; }
 fi
+# Dienst, der Apps sauber beendet und startet, muss laufen
+for i in $(seq 1 30); do
+  curl -fs "${C[@]}" "$B/api/diagnostics" | grep -q "Apps-Dienst (sauberes Herunterfahren): active" && break
+  sleep 2
+done
+curl -fs "${C[@]}" "$B/api/diagnostics" | grep "Apps-Dienst" || true
+curl -fs "${C[@]}" "$B/api/diagnostics" | grep -q "Apps-Dienst (sauberes Herunterfahren): active" || { echo "Apps-Dienst läuft nicht"; exit 1; }
 echo "Funktionstest bestanden"

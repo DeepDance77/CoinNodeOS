@@ -13,8 +13,12 @@ done
 if [ "${#NEED[@]}" -gt 0 ]; then
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${NEED[@]}"
+  touch /run/coinnodeos-reboot-required   # neue Systempakete wirken sicher erst nach einem Neustart
 fi
 /usr/local/sbin/coinnodeos-kiosk-user
+# Apps beim Herunterfahren sauber beenden und beim Hochfahren starten (gestartet wird der Dienst von der neuen Oberfläche)
+systemctl enable coinnodeos-apps.service 2>/dev/null || true
+systemctl reload docker.service 2>/dev/null || true   # längere Zeit zum Beenden der Container
 # Zuklappen und Standby abschalten (Server): logind liest die neue Einstellung per HUP, ohne Sitzungen zu beenden
 systemctl kill -s HUP systemd-logind.service 2>/dev/null || true
 # Deutsche Tastatur, wenn noch keine oder die englische Vorgabe eingestellt ist

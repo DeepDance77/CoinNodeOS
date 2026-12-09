@@ -1,4 +1,5 @@
 import { InputHTMLAttributes, useState } from "react";
+import type { Job } from "../api";
 import { T } from "../i18n";
 
 export function AppIcon({ src, name }: { src: string | null; name: string }) {
@@ -49,5 +50,26 @@ export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>,
         )}
       </button>
     </span>
+  );
+}
+
+/** Fortschritt eines Auftrags: Balken mit Prozent (wenn bekannt) und die letzten Meldungen. */
+export function JobProgress({ job, lines = 4 }: { job: Job; lines?: number }) {
+  const p = job.progress;
+  return (
+    <div className="job-progress">
+      <div
+        className={`bar${p == null ? " indeterminate" : ""}`}
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={p ?? undefined}
+        aria-label={T("Fortschritt", "Progress")}
+      >
+        <span style={p == null ? undefined : { width: `${p}%` }} />
+      </div>
+      <span className="pct">{p == null ? T("läuft …", "running …") : `${p} %`}</span>
+      {job.log.length > 0 && <pre className="log">{job.log.slice(-lines).join("\n")}</pre>}
+    </div>
   );
 }

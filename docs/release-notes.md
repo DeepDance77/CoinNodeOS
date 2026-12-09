@@ -1,5 +1,11 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.4**
+- Apps werden beim Herunterfahren und Neustarten sauber beendet. Jede App hat bis zu 5 Minuten Zeit, ihre Daten zu schreiben, damit Nodes danach nicht hängen oder lange nachprüfen müssen.
+- Apps starten beim Hochfahren zuverlässig, erst wenn ihr Laufwerk eingebunden ist. Hängt ein Container, wird er einmal neu gestartet. Apps, die du von Hand gestoppt hast, bleiben aus.
+- Updates zeigen den Fortschritt in Prozent, auch bei Systempaketen.
+- Nach einem Update fragt CoinNodeOS, ob die Oberfläche neu geladen werden muss oder ein Neustart des Geräts nötig ist. „Später“ ist möglich, ein Hinweis bleibt dann auf der Updates-Seite.
+
 **Neu in 0.4.3**
 - Zuklappen des Laptops und Ein-Aus-Knopf schicken das Gerät nicht mehr in den Standby. Standby und Ruhezustand sind abgeschaltet, auch beim Zuklappen im Akkubetrieb. Nach dem Update wirkt es sofort, spätestens nach einem Neustart.
 

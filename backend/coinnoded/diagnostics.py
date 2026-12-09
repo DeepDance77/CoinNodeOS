@@ -27,6 +27,8 @@ def report() -> str:
     for d in s["disks"]:
         lines.append(f"Disk {d['path']}: {d['used'] // 1_000_000_000}/{d['total'] // 1_000_000_000} GB")
     lines.append("")
+    r = run(["systemctl", "is-active", "coinnodeos-apps.service"], timeout=10)
+    lines.append(f"Apps-Dienst (sauberes Herunterfahren): {r.out.strip() or 'unbekannt'}")
     lines.append("Apps:")
     for a in apps.installed(with_status=True):
         mem = f"{a['mem'] // 1_000_000} MB" if a.get("mem") else "-"

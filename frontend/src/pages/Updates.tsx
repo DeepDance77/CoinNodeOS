@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { get, post, UpdateSummary } from "../api";
 import { locale, T } from "../i18n";
 import { useJobs } from "../jobs";
+import { JobProgress } from "./parts";
+import { useRebootPending } from "../updateDone";
 
 type Release = { version: string; published: string | null; prerelease: boolean; notes: string; url: string };
 type OsState = { current: string; latest: string | null; update_available: boolean; releases: Release[]; local: string[]; checked: number; error: string | null; managed: boolean };
@@ -32,6 +34,8 @@ export function Updates({ onChange }: { onChange: () => void }) {
   useEffect(() => load(), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const osJob = busy("os");
+  const rebootPending = useRebootPending();
+  const [rebootMsg, setRebootMsg] = useState<string | null>(null);
   const latest = os?.releases.find((r) => r.version === os.latest);
   const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleDateString(locale()) : "");
 
@@ -46,12 +50,29 @@ export function Updates({ onChange }: { onChange: () => void }) {
     const older = os && cmp(v, os.current) < 0;
     const text = older
       ? T(`Zurück auf Version ${v}? CoinNodeOS startet danach neu. Deine Apps und Daten bleiben.`, `Go back to version ${v}? CoinNodeOS restarts afterwards. Your apps and data stay.`)
-      : T(`Version ${v} installieren? CoinNodeOS startet danach neu. Deine Apps und Nodes laufen weiter.`, `Install version ${v}? CoinNodeOS restarts afterwards. Your apps and nodes keep running.`);
+      : T(`Version ${v} installieren? Danach fragt CoinNodeOS, ob die Oberfläche neu geladen oder das Gerät neu gestartet werden muss. Deine Apps und Nodes laufen weiter.`, `Install version ${v}? Afterwards CoinNodeOS asks whether to reload the interface or restart the device. Your apps and nodes keep running.`);
     if (confirm(text)) run("/api/updates/os", { version: v });
   }
 
   return (
     <div className="stack">
+      {rebootPending && (
+        <div className="banner" role="status">
+          <span>{rebootMsg ?? T("Ein Neustart steht noch aus, damit das letzte Update ganz wirkt.", "A restart is still pending for the last update to take full effect.")}</span>
+          {!rebootMsg && (
+            <button
+              type="button"
+              className="btn small primary"
+              onClick={() =>
+                confirm(T("Gerät jetzt neu starten? Die Apps werden sauber beendet und danach wieder gestartet.", "Restart the device now? The apps are shut down cleanly and started again afterwards.")) &&
+                post("/api/system/reboot").catch(() => {}).then(() => setRebootMsg(T("Startet neu. Lade die Seite in 1 bis 3 Minuten neu.", "Restarting. Reload the page in 1 to 3 minutes.")))
+              }
+            >
+              {T("Jetzt neu starten", "Restart now")}
+            </button>
+          )}
+        </div>
+      )}
       <section className="hero">
         <div>
           <h1>Updates</h1>
@@ -96,7 +117,7 @@ export function Updates({ onChange }: { onChange: () => void }) {
                 </div>
               </div>
             )}
-            {osJob && <pre className="log">{osJob.log.slice(-6).join("\n")}</pre>}
+            {osJob?.kind === "os-update" && <JobProgress job={osJob} />}
             {os.error && <p className="hint">{T("Letzte Suche fehlgeschlagen", "Last check failed")}: {os.error}</p>}
 
             <details>
@@ -132,7 +153,7 @@ export function Updates({ onChange }: { onChange: () => void }) {
               <li key={a.id}>
                 <span>
                   <b>{a.name}</b> <span className="muted small">{a.installed} → {a.available}</span>
-                  {job && <pre className="log">{job.log.slice(-3).join("\n")}</pre>}
+                  {job && <JobProgress job={job} lines={3} />}
                 </span>
                 <button
                   type="button"
@@ -175,6 +196,7 @@ export function Updates({ onChange }: { onChange: () => void }) {
             </button>
           </>
         )}
+        {osJob?.kind === "packages" && <JobProgress job={osJob} />}
       </section>
     </div>
   );

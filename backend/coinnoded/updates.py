@@ -95,6 +95,47 @@ def check(force: bool = False) -> dict:
         }
 
 
+# Ergebnis des letzten Updates: liegt unter /run und verschwindet darum beim Neustart von selbst.
+RUN_DIR = Path(os.environ.get("COINNODEOS_RUN", "/run/coinnodeos"))
+REBOOT_FLAGS = [Path("/run/coinnodeos-reboot-required"), Path("/run/reboot-required")]
+REBOOT_PKG_RE = re.compile(r"^(linux-|raspberrypi-kernel|raspi-firmware|firmware-|systemd$|libc6$|udev$|dbus$|containerd|docker-ce$)")
+
+
+def _progress(log, p: float) -> None:
+    f = getattr(log, "progress", None)
+    if f:
+        f(p)
+
+
+def _reboot_flagged() -> bool:
+    return any(f.exists() for f in REBOOT_FLAGS)
+
+
+def _write_result(kind: str, version: str, reboot: bool) -> None:
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = RUN_DIR / "update-result.json.tmp"
+    tmp.write_text(json.dumps({"kind": kind, "version": version, "reboot": reboot, "at": int(time.time()), "acked": False}))
+    os.replace(tmp, RUN_DIR / "update-result.json")
+
+
+def result() -> dict | None:
+    """Letztes Update seit dem Start: Version, ob ein Neustart nötig ist und ob die Meldung schon gesehen wurde."""
+    try:
+        return json.loads((RUN_DIR / "update-result.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def ack_result() -> dict | None:
+    r = result()
+    if r:
+        r["acked"] = True
+        tmp = RUN_DIR / "update-result.json.tmp"
+        tmp.write_text(json.dumps(r))
+        os.replace(tmp, RUN_DIR / "update-result.json")
+    return r
+
+
 def _download(url: str, dest: Path, log) -> None:
     with _http(url, timeout=60) as r, open(dest, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
@@ -106,6 +147,8 @@ def _download(url: str, dest: Path, log) -> None:
                 break
             f.write(chunk)
             done += len(chunk)
+            if total:
+                _progress(log, 2 + 68 * done / total)
             if time.time() - last > 3:
                 last = time.time()
                 log(L(f"Lade herunter: {done/1e6:.0f} MB", f"Downloading: {done/1e6:.0f} MB") + (f" / {total/1e6:.0f} MB" if total else ""))
@@ -124,14 +167,15 @@ def _activate(version: str, log) -> None:
     req = target / "backend" / "requirements.txt"
     if req.exists() and (BASE / "venv/bin/pip").exists():
         log(L("Prüfe Python-Pakete", "Checking Python packages"))
+        _progress(log, 82)
         r = run([str(BASE / "venv/bin/pip"), "install", "--no-cache-dir", "-q", "-r", str(req)], timeout=1800)
         if not r.ok:
             raise UpdateError(L("Python-Pakete ließen sich nicht installieren: ", "Python packages could not be installed: ") + r.err.strip()[-300:])
     hook = target / "image" / "update.sh"
     if hook.exists():
         log(L("Passe das System an", "Adjusting the system"))
-        r = run(["bash", str(hook), str(target)], timeout=3600)
-        log(r.out[-2000:])
+        _progress(log, 86)
+        r = run(["bash", str(hook), str(target)], timeout=3600, on_line=log)
         if not r.ok:
             raise UpdateError(L("Anpassung fehlgeschlagen: ", "Adjustment failed: ") + (r.err or r.out).strip()[-300:])
     tmp = BASE / "current.new"
@@ -139,6 +183,8 @@ def _activate(version: str, log) -> None:
         tmp.unlink()
     tmp.symlink_to(Path("versions") / version)
     os.replace(tmp, BASE / "current")
+    _write_result("os", version, _reboot_flagged())
+    _progress(log, 100)
     log(L(f"Version {version} ist aktiv. CoinNodeOS startet in wenigen Sekunden neu.", f"Version {version} is active. CoinNodeOS restarts in a few seconds."))
     run(["systemd-run", "--on-active=3", "--unit", f"coinnoded-restart-{int(time.time())}", "systemctl", "restart", "coinnoded.service"], timeout=30)
 
@@ -170,6 +216,8 @@ def install(version: str, log=print) -> None:
         work.mkdir(parents=True)
         try:
             pkg = work / "update.tar.gz"
+            log(L("Lade das Update herunter", "Downloading the update"))
+            _progress(log, 1)
             _download(rel["package"], pkg, log)
             with _http(rel["checksum"]) as r:
                 expected = r.read(1000).decode().split()[0].strip().lower()
@@ -177,6 +225,7 @@ def install(version: str, log=print) -> None:
             if actual != expected:
                 raise UpdateError(L("Die Prüfsumme stimmt nicht. Das Paket ist beschädigt.", "The checksum does not match. The package is damaged."))
             log(L("Prüfsumme stimmt, entpacke", "Checksum OK, unpacking"))
+            _progress(log, 74)
             out = work / "x"
             with tarfile.open(pkg, "r:gz") as tar:
                 tar.extractall(out, filter="data")
@@ -185,6 +234,7 @@ def install(version: str, log=print) -> None:
                 raise UpdateError(L("Das Paket ist unvollständig.", "The package is incomplete."))
             shutil.rmtree(target, ignore_errors=True)
             out.rename(target)
+            _progress(log, 80)
         finally:
             shutil.rmtree(work, ignore_errors=True)
     else:
@@ -209,15 +259,31 @@ def packages(refresh: bool = False) -> dict:
 
 def upgrade_packages(log=print) -> None:
     log(L("Lade Paketlisten", "Loading package lists"))
-    run(["apt-get", "update", "-qq"], timeout=600)
+    _progress(log, 1)
+    names = packages(refresh=True)["upgradable"]
+    _progress(log, 5)
     env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
     log(L("Installiere Updates. Docker kann dabei neu starten, die Nodes laufen danach weiter.",
           "Installing updates. Docker may restart, the nodes continue afterwards."))
-    r = run(["apt-get", "-y", "-o", "Dpkg::Options::=--force-confold", "-o", "Dpkg::Options::=--force-confdef", "upgrade"], timeout=7200, env=env)
-    log(r.out[-3000:])
+    # Fortschritt: je Paket wird heruntergeladen, entpackt und eingerichtet
+    steps = max(1, 3 * len(names))
+    seen = [0]
+
+    def on_line(line: str) -> None:
+        if line.startswith(("Get:", "Unpacking ", "Setting up ")):
+            seen[0] += 1
+            _progress(log, 5 + 93 * min(1.0, seen[0] / steps))
+        if line.startswith(("Unpacking ", "Setting up ")) or "error" in line.lower():
+            log(line)
+
+    r = run(["apt-get", "-y", "-o", "Dpkg::Options::=--force-confold", "-o", "Dpkg::Options::=--force-confdef", "upgrade"],
+            timeout=7200, env=env, on_line=on_line)
     if not r.ok:
         raise UpdateError(L("Paket-Update fehlgeschlagen: ", "Package update failed: ") + (r.err or r.out).strip()[-300:])
     packages(refresh=True)
+    reboot = _reboot_flagged() or any(REBOOT_PKG_RE.match(n) for n in names)
+    if names:
+        _write_result("packages", "", reboot)
     log(L("Fertig", "Done"))
 
 

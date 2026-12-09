@@ -74,7 +74,8 @@ export type CatalogApp = {
   installed_version: string | null;
 };
 export type Store = { id: string | null; name: string; url: string; loaded: boolean; apps: number };
-export type Job = { id: string; kind: string; target: string; state: "running" | "done" | "failed"; log: string[]; error: string | null };
+export type Job = { id: string; kind: string; target: string; state: "running" | "done" | "failed"; log: string[]; progress: number | null; error: string | null };
+export type UpdateResult = { kind: "os" | "packages"; version: string; reboot: boolean; at: number; acked: boolean };
 export type Tailscale = { installed: boolean; state?: string; auth_url?: string | null; name?: string; ips?: string[]; tailnet?: string; peers?: number; error?: string };
 
 export const fmtBytes = (n: number | null | undefined) => {

@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { get, post, UpdateSummary } from "./api";
 import { LangProvider, LangSwitch, T } from "./i18n";
 import { JobsProvider } from "./jobs";
+import { UpdateDone } from "./updateDone";
 import { KioskLinks } from "./kiosk";
 import { Login } from "./pages/Login";
 import { Network } from "./pages/Network";
@@ -118,6 +119,7 @@ function Shell() {
       <footer className="footer">
         CoinNodeOS {auth.version} · {T("Nur im Heimnetz oder über Tailscale benutzen, nie direkt ins Internet freigeben.", "Use only in your home network or via Tailscale, never expose it to the internet.")}
       </footer>
+      <UpdateDone />
     </JobsProvider>
   );
 }
