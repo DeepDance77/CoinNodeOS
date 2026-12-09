@@ -1,8 +1,7 @@
 CoinNodeOS (Beta)
 
 **Neu in 0.4.3**
-- Zuklappen des Laptops und Ein-Aus-Knopf schicken das Gerät nicht mehr in den Standby. Standby und Ruhezustand sind abgeschaltet, auch beim Zuklappen im Akkubetrieb. Nach dem Update wirkt es sofort oder spätestens nach einem Neustart. Nicht an einem echten Laptop getestet.
-- Kiosk: Verbesserungen beim Klicken (Klick nachreichen, wenn der Browser nur das Drücken meldet) und mehr Meldungen im Systemprotokoll.
+- Zuklappen des Laptops und Ein-Aus-Knopf schicken das Gerät nicht mehr in den Standby. Standby und Ruhezustand sind abgeschaltet, auch beim Zuklappen im Akkubetrieb. Nach dem Update wirkt es sofort, spätestens nach einem Neustart.
 
 **Neu in 0.4.2**
 - Deutsche Tastatur am Gerät: im Kiosk, auf der Textkonsole und im Installer. Vorher war im Kiosk die englische Belegung aktiv (Y und Z vertauscht, Sonderzeichen woanders), dadurch passte das Passwort nicht.
