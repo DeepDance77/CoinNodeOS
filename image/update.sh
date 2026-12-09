@@ -15,6 +15,8 @@ if [ "${#NEED[@]}" -gt 0 ]; then
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${NEED[@]}"
 fi
 /usr/local/sbin/coinnodeos-kiosk-user
+# Zuklappen und Standby abschalten (Server): logind liest die neue Einstellung per HUP, ohne Sitzungen zu beenden
+systemctl kill -s HUP systemd-logind.service 2>/dev/null || true
 # Deutsche Tastatur, wenn noch keine oder die englische Vorgabe eingestellt ist
 if ! grep -qs '^XKBLAYOUT=' /etc/default/keyboard || grep -qsE '^XKBLAYOUT="?(us|gb)"?$' /etc/default/keyboard; then
   printf 'XKBMODEL="pc105"\nXKBLAYOUT="de"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' > /etc/default/keyboard
