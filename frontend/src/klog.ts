@@ -34,6 +34,7 @@ export function installKioskLogging() {
 const CLICKABLE = 'button, a[href], [role="button"], summary, label, input[type="checkbox"], input[type="radio"], input[type="submit"]';
 
 function installClickFallback() {
+  let replaced = 0;
   let pending: { el: HTMLElement; timer: number } | null = null;
   const cancel = () => {
     if (pending) window.clearTimeout(pending.timer);
@@ -49,6 +50,7 @@ function installClickFallback() {
       const timer = window.setTimeout(() => {
         if (pending?.el !== el) return;
         pending = null;
+        if (replaced++ < 3) klog(`Klick nachgereicht auf ${describe(el)}`);
         el.click();
       }, 350);
       pending = { el, timer };

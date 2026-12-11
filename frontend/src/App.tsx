@@ -3,7 +3,7 @@ import { get, post, UpdateSummary } from "./api";
 import { LangProvider, LangSwitch, T } from "./i18n";
 import { JobsProvider } from "./jobs";
 import { UpdateDone } from "./updateDone";
-import { KioskLinks } from "./kiosk";
+import { KioskHeartbeat, KioskLinks } from "./kiosk";
 import { Login } from "./pages/Login";
 import { Network } from "./pages/Network";
 import { Settings } from "./pages/Settings";
@@ -31,6 +31,7 @@ export function App() {
     <LangProvider>
       <Shell />
       <KioskLinks />
+      <KioskHeartbeat />
     </LangProvider>
   );
 }

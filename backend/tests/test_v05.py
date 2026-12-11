@@ -37,3 +37,20 @@ def test_boot_starts_wanted_and_stops_all(tmp_path, monkeypatch):
     # Stoppen von Hand merkt sich: beim nächsten Start aus lassen
     apps.stop("an", log=lambda *_: None)
     assert config.load()["installed"]["an"]["autostart"] is False
+
+
+def test_kiosk_watchdog_restarts_when_page_gone(monkeypatch):
+    from coinnoded import kiosk
+    calls = []
+    monkeypatch.setattr(kiosk, "monitors", lambda: ["HDMI-A-1"])
+    monkeypatch.setattr(kiosk, "_active", lambda: True)
+    monkeypatch.setattr(kiosk, "run", lambda cmd, **kw: calls.append(cmd) or run.Result(0, "", ""))
+    kiosk.alive()
+    t = kiosk._last_alive
+    assert kiosk.watch_once(t + 30) is False            # meldet sich noch
+    assert kiosk.watch_once(t + 70) is False            # fehlt: ab jetzt zählen
+    assert kiosk.watch_once(t + 100) is False           # noch keine Minute
+    assert kiosk.watch_once(t + 135) is True            # eine Minute ohne Meldung → neu starten
+    assert any("restart" in c for c in calls)
+    monkeypatch.setattr(kiosk, "monitors", lambda: [])  # ohne Monitor nie neu starten
+    assert kiosk.watch_once(t + 1000) is False

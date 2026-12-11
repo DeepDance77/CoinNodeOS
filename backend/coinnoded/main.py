@@ -24,6 +24,7 @@ async def lifespan(_app):
             storage.mount_known()
         except Exception as e:  # ein fehlendes Laufwerk darf den Start nie verhindern
             print(f"Laufwerke: {e}")
+        kiosk.start_watchdog()
         # Dienst, der die Apps beim Herunterfahren sauber beendet: muss laufen (nach einem Update erstmals)
         run(["systemctl", "start", "--no-block", "coinnodeos-apps.service"], timeout=15)
     if os.environ.get("COINNODEOS_NO_UPDATE_CHECK") != "1":
@@ -33,7 +34,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="CoinNodeOS", version=VERSION, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 WEB_DIR = Path(os.environ.get("COINNODEOS_WEB", "/opt/coinnodeos/web"))
-OPEN_PATHS = {"/api/auth/state", "/api/auth/setup", "/api/auth/login", "/api/kiosk/log"}
+OPEN_PATHS = {"/api/auth/state", "/api/auth/setup", "/api/auth/login", "/api/kiosk/log", "/api/kiosk/alive"}
 
 
 @app.middleware("http")
@@ -564,6 +565,15 @@ def kiosk_log(body: KioskLogIn, request: Request):
         _kiosk_log_times.append(now)
         # <4> = Warnung im Systemprotokoll, damit es in der Diagnose erscheint
         print("<4>Kiosk: " + body.msg.replace("\n", " ")[:300], file=sys.stderr, flush=True)
+    return {"ok": True}
+
+
+@app.post("/api/kiosk/alive")
+def kiosk_alive(request: Request):
+    """Lebenszeichen der Kiosk-Seite (nur vom Gerät selbst)."""
+    if _client(request) not in ("127.0.0.1", "::1"):
+        raise HTTPException(403, L("Nur vom Gerät selbst.", "Only from the device itself."))
+    kiosk.alive()
     return {"ok": True}
 
 

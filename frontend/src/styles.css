@@ -186,7 +186,7 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .row .pw-field { flex: 1 1 280px; }
 .kiosk-frame { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; background: var(--bg); }
 .kiosk-bar { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
-.kiosk-bar .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.kiosk-bar .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .kiosk-frame iframe { flex: 1; width: 100%; border: 0; background: #fff; }
 .kiosk-hint { position: absolute; bottom: 0; left: 0; right: 0; margin: 0; padding: 6px 14px; font-size: 12px; text-align: center; background: rgba(10, 14, 34, 0.85); }
 .job-progress { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
@@ -213,3 +213,5 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .up { color: var(--ok); }
 .down { color: #f87171; }
 .linkish { background: none; border: 0; padding: 0; color: #a5b4fc; text-decoration: underline; cursor: pointer; font: inherit; }
+.kiosk-x { margin-left: auto; width: 52px; height: 52px; flex: none; border-radius: 12px; border: 1px solid var(--border); background: #2a1520; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.kiosk-x:hover, .kiosk-x:focus-visible { background: #7f1d1d; }

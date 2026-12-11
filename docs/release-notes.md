@@ -1,5 +1,10 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.6**
+- Kiosk: Apps und alle anderen Seiten öffnen sich in einem Fenster mit **✕ oben rechts** und „Zurück zu CoinNodeOS“ oben links. Das schließt nur das Fenster, nicht CoinNodeOS. Auch die Esc-Taste schließt es.
+- Kiosk: Eine geöffnete App kann die Oberfläche nicht mehr ersetzen und keine weiteren Fenster öffnen. Auch Links zu fremden Seiten landen im Fenster.
+- Kiosk: Ein Wächter im Gerät holt die Oberfläche nach etwa zwei Minuten von selbst zurück, falls doch einmal eine fremde Seite den Bildschirm übernimmt.
+
 **Neu in 0.4.5**
 - Neuer Reiter **Difficulty**: Vergleich aller Coins deiner Pool-Apps. Für jeden Coin siehst du Difficulty, Belohnung pro Block (in Coins und Euro oder Dollar), Kurs mit Änderung über 24 Stunden, die durchschnittliche Zeit bis zu einem Block, die Chance auf einen Block heute und den durchschnittlichen Ertrag pro Tag und Monat. Der Coin, der sich gerade am meisten lohnt, ist markiert.
 - Stromkosten: Strompreis pro kWh eintragen. Leistung und Hashrate kommen von deinen Minern oder lassen sich selbst eintragen. Dann zeigt jeder Coin das Ergebnis nach Stromkosten.

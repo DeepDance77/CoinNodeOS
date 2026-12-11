@@ -5,6 +5,8 @@ wurde. Ab Werk ist er aus, damit der Arbeitsspeicher den Nodes bleibt.
 """
 from __future__ import annotations
 
+import threading
+import time
 from pathlib import Path
 
 from .i18n import L
@@ -53,3 +55,54 @@ def set_enabled(on: bool) -> dict:
     if not on:
         run(["systemctl", "start", "getty@tty1.service"], timeout=30)
     return status()
+
+
+# Wächter: Die Kiosk-Seite meldet sich alle 15 Sekunden. Hat eine fremde Seite die Oberfläche ersetzt (eine App,
+# die sich nicht ins Fenster einsperren ließ), bleibt die Meldung aus. Dann startet der Kiosk nach einer Minute
+# neu und zeigt wieder CoinNodeOS.
+WATCH_SECONDS = 60
+_last_alive = 0.0
+_missing_since: float | None = None
+
+
+def alive() -> None:
+    global _last_alive, _missing_since
+    _last_alive = time.time()
+    _missing_since = None
+
+
+def _active() -> bool:
+    return run(["systemctl", "is-active", "--quiet", SERVICE], timeout=10).ok
+
+
+def watch_once(now: float | None = None) -> bool:
+    """Ein Durchgang des Wächters. True, wenn der Kiosk neu gestartet wurde."""
+    global _missing_since
+    now = now or time.time()
+    if not monitors() or not _active():
+        _missing_since = None
+        return False
+    if now - _last_alive < WATCH_SECONDS:
+        return False
+    if _missing_since is None:      # erst ab jetzt zählen (z. B. gerade gestartet)
+        _missing_since = now
+        return False
+    if now - _missing_since < WATCH_SECONDS:
+        return False
+    print("<4>Kiosk: Oberfläche meldet sich nicht mehr, starte den Kiosk neu", flush=True)
+    run(["systemctl", "restart", "--no-block", SERVICE], timeout=15)
+    _missing_since = None
+    alive()   # Zeit zum Starten geben
+    return True
+
+
+def start_watchdog() -> None:
+    def loop():
+        while True:
+            time.sleep(15)
+            try:
+                watch_once()
+            except Exception as e:  # der Wächter darf nie den Dienst stören
+                print(f"Kiosk-Wächter: {e}", flush=True)
+
+    threading.Thread(target=loop, name="kiosk-watchdog", daemon=True).start()
