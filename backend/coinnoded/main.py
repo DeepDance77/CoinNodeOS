@@ -10,9 +10,9 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.responses import PlainTextResponse
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from . import VERSION, apps, auth, backup, config, console, diagnostics, jobs, kiosk, miners, ssh, storage, stores, system, tailscale, updates, wifi
+from . import VERSION, apps, auth, backup, coins, config, console, diagnostics, jobs, kiosk, miners, ssh, storage, stores, system, tailscale, updates, wifi
 from .i18n import LANG, L, pick
 from .run import run
 
@@ -206,6 +206,33 @@ def system_power(action: str):
 @app.get("/api/fleet")
 def fleet(refresh: bool = False):
     return miners.fleet(force=refresh)
+
+
+ENERGY_DEFAULTS = {"price_kwh": None, "currency": "eur", "power_w": None, "hashrate_ths": None}
+
+
+class EnergyIn(BaseModel):
+    price_kwh: float | None = Field(default=None, ge=0, le=10)
+    currency: str = Field(default="eur", pattern="^(eur|usd)$")
+    power_w: float | None = Field(default=None, ge=0, le=1_000_000)       # leer = von den Minern gemeldet
+    hashrate_ths: float | None = Field(default=None, ge=0, le=10_000_000)  # leer = Hashrate der Flotte
+
+
+@app.get("/api/coins")
+def coins_overview(refresh: bool = False):
+    """Vergleich der Coins aus den installierten Pool-Apps, mit Hashrate und Leistung der Flotte."""
+    f = miners.fleet()
+    return {**coins.overview(force=refresh),
+            "fleet": {"hashrate": f.get("hashrate_devices") or f.get("hashrate"), "power": f.get("power"),
+                      "workers_online": f.get("workers_online")},
+            "energy": {**ENERGY_DEFAULTS, **(config.load().get("energy") or {})}}
+
+
+@app.put("/api/coins/energy")
+def coins_energy(body: EnergyIn):
+    data = body.model_dump()
+    config.update(lambda d: d.__setitem__("energy", data))
+    return {"energy": data}
 
 
 # --- Stores und Apps -------------------------------------------------------------------------------------------

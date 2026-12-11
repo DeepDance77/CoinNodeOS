@@ -32,6 +32,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export const get = <T,>(p: string) => call<T>("GET", p);
 export const post = <T,>(p: string, b: unknown = {}) => call<T>("POST", p, b);
 export const del = <T,>(p: string) => call<T>("DELETE", p);
+export const put = <T,>(p: string, b: unknown = {}) => call<T>("PUT", p, b);
 
 export type Disk = { path: string; total: number; used: number; free: number };
 export type SystemInfo = {

@@ -115,6 +115,20 @@ def fake_pool():
     devs = {"192.168.178.41": {"hashRate": 4870.2, "temp": 58.4, "vrTemp": 61, "power": 72.3, "fanspeed": 64, "fanrpm": 5120, "ASICModel": "BM1370", "deviceModel": "NerdQAxe++", "hostname": "nerdqaxe", "bestDiff": "2.31G"},
             "192.168.178.42": {"hashRate": 1213.9, "temp": 71.2, "vrTemp": 55, "power": 18.6, "fanspeed": 48, "fanrpm": 3900, "ASICModel": "BM1370", "deviceModel": "Gamma 601", "hostname": "bitaxe-gamma", "bestDiff": "870M"}}
     m.device_info = lambda ip: m.parse_axeos(devs[ip]) if ip in devs else None
+    # Seite „Difficulty“: Beispielwerte (frei erfunden) für drei Pool-Apps, ohne Internet
+    from coinnoded import coins
+    demo = {"ppc-solo-pool": {"state": "synced", "difficulty_pow": 1.9e8, "pow_reward_ppc": "45.6"},
+            "ppc-solo-digibyte": {"state": "synced", "difficulty_pow": 3.1e10, "pow_reward_dgb": "277.38"},
+            "ppc-solo-ecash": {"state": "syncing", "difficulty_tip": 5.6e11, "next_reward_xec": "3125000"}}
+    class _DemoCfg:  # nur für die Coin-Seite: so tun, als wären die drei Apps installiert
+        @staticmethod
+        def load():
+            return {"installed": {a: {"port": 8780} for a in demo}}
+    coins.config = _DemoCfg
+    coins._node = lambda app, port, coin: coins.parse_node(demo[app], coin) if app in demo else None
+    coins.prices = lambda ids, force=False: ({"peercoin": {"eur": 0.31, "usd": 0.34, "usd_24h_change": 2.4},
+                                              "digibyte": {"eur": 0.0098, "usd": 0.0107, "usd_24h_change": -1.1},
+                                              "ecash": {"eur": 0.0000265, "usd": 0.0000289, "usd_24h_change": 0.3}}, None, __import__("time").time())
 
 
 if __name__ == "__main__":

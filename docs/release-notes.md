@@ -1,5 +1,10 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.5**
+- Neuer Reiter **Difficulty**: Vergleich aller Coins deiner Pool-Apps. Für jeden Coin siehst du Difficulty, Belohnung pro Block (in Coins und Euro oder Dollar), Kurs mit Änderung über 24 Stunden, die durchschnittliche Zeit bis zu einem Block, die Chance auf einen Block heute und den durchschnittlichen Ertrag pro Tag und Monat. Der Coin, der sich gerade am meisten lohnt, ist markiert.
+- Stromkosten: Strompreis pro kWh eintragen. Leistung und Hashrate kommen von deinen Minern oder lassen sich selbst eintragen. Dann zeigt jeder Coin das Ergebnis nach Stromkosten.
+- Difficulty und Belohnung kommen direkt aus deinen eigenen Nodes, die Kurse von CoinGecko (höchstens alle 10 Minuten abgefragt).
+
 **Neu in 0.4.4**
 - Apps werden beim Herunterfahren und Neustarten sauber beendet. Jede App hat bis zu 5 Minuten Zeit, ihre Daten zu schreiben, damit Nodes danach nicht hängen oder lange nachprüfen müssen.
 - Apps starten beim Hochfahren zuverlässig, erst wenn ihr Laufwerk eingebunden ist. Hängt ein Container, wird er einmal neu gestartet. Apps, die du von Hand gestoppt hast, bleiben aus.
