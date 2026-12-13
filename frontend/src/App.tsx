@@ -17,7 +17,7 @@ import { Updates } from "./pages/Updates";
 
 const Console = lazy(() => import("./pages/Console"));
 
-const PAGE_IDS = ["start", "difficulty", "wallet", "unterstuetzen", "store", "speicher", "netzwerk", "updates", "einstellungen"] as const;
+const PAGE_IDS = ["start", "difficulty", "wallet", "store", "speicher", "netzwerk", "updates", "einstellungen", "unterstuetzen"] as const;
 type PageId = (typeof PAGE_IDS)[number] | "konsole";
 
 function currentPage(): PageId {
