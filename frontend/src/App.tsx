@@ -9,13 +9,14 @@ import { Network } from "./pages/Network";
 import { Settings } from "./pages/Settings";
 import { Start } from "./pages/Start";
 import { Difficulty } from "./pages/Difficulty";
+import { Wallet } from "./pages/Wallet";
 import { Storage } from "./pages/Storage";
 import { Store } from "./pages/Store";
 import { Updates } from "./pages/Updates";
 
 const Console = lazy(() => import("./pages/Console"));
 
-const PAGE_IDS = ["start", "difficulty", "store", "speicher", "netzwerk", "updates", "einstellungen"] as const;
+const PAGE_IDS = ["start", "difficulty", "wallet", "store", "speicher", "netzwerk", "updates", "einstellungen"] as const;
 type PageId = (typeof PAGE_IDS)[number] | "konsole";
 
 function currentPage(): PageId {
@@ -71,6 +72,7 @@ function Shell() {
   const labels: Record<(typeof PAGE_IDS)[number], string> = {
     start: T("Start", "Home"),
     difficulty: "Difficulty",
+    wallet: "Wallet",
     store: "App Store",
     speicher: T("Speicher & Backup", "Storage & backup"),
     netzwerk: T("Netzwerk", "Network"),
@@ -109,6 +111,7 @@ function Shell() {
         {page !== "updates" && upd && <UpdateBanner upd={upd} />}
         {page === "start" && <Start />}
         {page === "difficulty" && <Difficulty />}
+        {page === "wallet" && <Wallet />}
         {page === "store" && <Store />}
         {page === "speicher" && <Storage />}
         {page === "netzwerk" && <Network />}

@@ -230,3 +230,7 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
   .luck-best { grid-column: 2; }
   .block-list li { grid-template-columns: 1fr auto; }
 }
+.wallet-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wallet-links li { display: flex; flex-direction: column; gap: 2px; }
+.wallet-links a { font-weight: 600; color: #a5b4fc; text-decoration: none; }
+.wallet-links a:hover, .wallet-links a:focus-visible { text-decoration: underline; }

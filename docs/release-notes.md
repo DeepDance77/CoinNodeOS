@@ -1,5 +1,9 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.8**
+- Neuer Reiter **Wallet**: Links zu den Wallets für alle Coins der Pool-Apps (BTC, PPC, DGB, XEC, BCH, BCH2). Es gibt jeweils die offizielle Wallet-Übersicht des Projekts und, wo vorhanden, die offizielle Web-Wallet. Coins installierter Apps stehen oben.
+- Sicherheitshinweise gegen gefälschte Wallet-Seiten. Der Reiter läuft komplett ohne Hintergrunddienst.
+
 **Neu in 0.4.7**
 - Startseite: neuer Abschnitt **Blöcke und Glück**. Er zeigt alle gefundenen Blöcke aller Pool-Apps mit Datum, Miner, Belohnung, heutigem Wert und Status (wird geprüft, reift, ausgezahlt, abgelehnt).
 - Je Coin der **Aufwand** der laufenden Runde: 100 % ist die durchschnittliche Arbeit für einen Block. Dazu die beste Share der Runde und wie nah sie an einem Block war.
