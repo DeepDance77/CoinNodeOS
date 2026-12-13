@@ -1,3 +1,4 @@
+import { BlocksCard } from "./Blocks";
 import { useEffect, useState } from "react";
 import { Fleet, FleetMiner, fmtAgo, fmtBytes, fmtDiff, fmtHash, fmtUptime, get, InstalledApp, SystemInfo, Tailscale } from "../api";
 import { locale, T } from "../i18n";
@@ -81,6 +82,7 @@ export function Start() {
 
       <FleetCard fleet={fleet} />
       {fleet && fleet.miners.length > 0 && <MinerList miners={fleet.miners} />}
+      <BlocksCard />
 
       <section className="tiles" aria-label={T("Auslastung", "Load")}>
         {sys ? tiles(sys).map((t) => (

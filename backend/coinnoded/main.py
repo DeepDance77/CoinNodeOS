@@ -229,6 +229,12 @@ def coins_overview(refresh: bool = False):
             "energy": {**ENERGY_DEFAULTS, **(config.load().get("energy") or {})}}
 
 
+@app.get("/api/blocks")
+def blocks_overview(refresh: bool = False):
+    """Gefundene Blöcke aller Pool-Apps, Glück der laufenden Runde und beste Shares."""
+    return coins.blocks_overview(force=refresh)
+
+
 @app.put("/api/coins/energy")
 def coins_energy(body: EnergyIn):
     data = body.model_dump()

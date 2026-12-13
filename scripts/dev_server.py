@@ -125,6 +125,20 @@ def fake_pool():
         def load():
             return {"installed": {a: {"port": 8780} for a in demo}}
     coins.config = _DemoCfg
+    import time as _t
+    _now = _t.time()
+    _demo_blocks = {
+        "ppc-solo-pool": {"reachable": True, "total": 2, "difficulty": 1.9e8, "hashrate": 6e12,
+                          "round": {"since": _now - 20 * 3600, "best_difficulty": 4.1e7, "best_worker": "bitaxe-1", "prev_best_difficulty": 2.2e8},
+                          "blocks": [coins.parse_block({"hash": "a1", "height": 812345, "found_at": _now - 3 * 86400, "worker": "bitaxe-1", "status": "network_confirmed", "reward_ppc": "45.61", "blocks_to_maturity": 412}, coins.COINS["ppc-solo-pool"]),
+                                     coins.parse_block({"hash": "a0", "height": 809001, "found_at": _now - 12 * 86400, "worker": "nerdqaxe", "status": "mature", "reward_ppc": "46.02"}, coins.COINS["ppc-solo-pool"])]},
+        "ppc-solo-digibyte": {"reachable": True, "total": 0, "difficulty": 3.1e10, "hashrate": 6e12,
+                              "round": {"since": _now - 40 * 86400, "best_difficulty": 9.9e9, "best_worker": "bitaxe-2", "prev_best_difficulty": None}, "blocks": []},
+        "ppc-solo-ecash": {"reachable": True, "total": 1, "difficulty": 5.6e11, "hashrate": 6e12,
+                           "round": {"since": _now - 90 * 86400, "best_difficulty": 1.2e11, "best_worker": "nerdqaxe", "prev_best_difficulty": None},
+                           "blocks": [coins.parse_block({"hash": "c1", "height": 901000, "found_at": _now - 95 * 86400, "worker": "nerdqaxe", "status": "rejected", "reward_xec": "3125000"}, coins.COINS["ppc-solo-ecash"])]},
+    }
+    coins._pool_blocks = lambda app, port, coin, now: _demo_blocks.get(app, {"reachable": False, "blocks": [], "total": 0, "round": None, "difficulty": None, "hashrate": None})
     coins._node = lambda app, port, coin: coins.parse_node(demo[app], coin) if app in demo else None
     coins.prices = lambda ids, force=False: ({"peercoin": {"eur": 0.31, "usd": 0.34, "usd_24h_change": 2.4},
                                               "digibyte": {"eur": 0.0098, "usd": 0.0107, "usd_24h_change": -1.1},

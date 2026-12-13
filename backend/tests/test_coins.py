@@ -28,3 +28,29 @@ def test_overview_with_fake_pool_and_prices(tmp_path, monkeypatch):
     assert [c["symbol"] for c in o["coins"]] == ["PPC"]
     c = o["coins"][0]
     assert c["node"]["reward"] == 50 and c["price"]["eur"] == 0.25 and c["price"]["change_24h"] == -1.5
+
+
+def test_blocks_overview(tmp_path, monkeypatch):
+    import time
+    monkeypatch.setenv("COINNODEOS_ROOT", str(tmp_path))
+    config.update(lambda d: d["installed"].update({"ppc-solo-pool": {"port": 8780}}))
+    now = time.time()
+
+    def fake(url, timeout=3):
+        if url.endswith("/api/node"):
+            return {"state": "synced", "difficulty_pow": 1000.0, "round_best": {"since": now - 1000, "best_difficulty": 250.0}}
+        if "/api/miners" in url:
+            return {"miners": [], "totals": {"hashrate": {"24h": {"hashrate": 2 ** 32 * 0.5}}}}
+        return {"total": 2, "blocks": [
+            {"hash": "aa", "height": 5, "found_at": now - 5000, "status": "mature", "reward_ppc": "45.5"},
+            {"hash": "bb", "height": 3, "found_at": now - 9000, "status": "rejected", "reward_units": 1_000_000}]}
+
+    monkeypatch.setattr(coins, "_get_json", fake)
+    monkeypatch.setattr(coins, "prices", lambda ids, force=False: ({"peercoin": {"eur": 0.3}}, None, now))
+    coins._blocks_cache.clear()
+    c = coins.blocks_overview()["coins"][0]
+    assert [b["result"] for b in c["blocks"]] == ["good", "bad"]
+    assert c["blocks"][0]["reward"] == 45.5 and c["blocks"][1]["reward"] == 1.0
+    # 0,5·2^32 H/s über 1000 s bei Difficulty 1000 → 50 % Aufwand
+    assert abs(c["effort"] - 50) < 1
+    assert c["round"]["best_difficulty"] == 250.0

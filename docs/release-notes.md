@@ -1,5 +1,10 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.7**
+- Startseite: neuer Abschnitt **Blöcke und Glück**. Er zeigt alle gefundenen Blöcke aller Pool-Apps mit Datum, Miner, Belohnung, heutigem Wert und Status (wird geprüft, reift, ausgezahlt, abgelehnt).
+- Je Coin der **Aufwand** der laufenden Runde: 100 % ist die durchschnittliche Arbeit für einen Block. Dazu die beste Share der Runde und wie nah sie an einem Block war.
+- Schlank: Die Daten werden nur abgefragt, solange die Startseite offen ist.
+
 **Neu in 0.4.6**
 - Kiosk: Apps und alle anderen Seiten öffnen sich in einem Fenster mit **✕ oben rechts** und „Zurück zu CoinNodeOS“ oben links. Das schließt nur das Fenster, nicht CoinNodeOS. Auch die Esc-Taste schließt es.
 - Kiosk: Eine geöffnete App kann die Oberfläche nicht mehr ersetzen und keine weiteren Fenster öffnen. Auch Links zu fremden Seiten landen im Fenster.

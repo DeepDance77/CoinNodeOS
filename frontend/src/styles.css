@@ -215,3 +215,18 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .linkish { background: none; border: 0; padding: 0; color: #a5b4fc; text-decoration: underline; cursor: pointer; font: inherit; }
 .kiosk-x { margin-left: auto; width: 52px; height: 52px; flex: none; border-radius: 12px; border: 1px solid var(--border); background: #2a1520; color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
 .kiosk-x:hover, .kiosk-x:focus-visible { background: #7f1d1d; }
+.chip.bad { background: #2a1416; color: #fca5a5; }
+.chip.bad .dot { background: #f87171; }
+.chip.warn { background: #2a2312; color: #fcd34d; }
+.chip.warn .dot { background: #fbbf24; }
+.luck { display: grid; gap: 10px; }
+.luck-row { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 12px; }
+.luck-bar { display: grid; gap: 4px; }
+.bar.over > span { background: linear-gradient(90deg, #f59e0b, #f87171); }
+.block-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.block-list li { display: grid; grid-template-columns: minmax(90px, auto) 1fr auto auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+@media (max-width: 640px) {
+  .luck-row { grid-template-columns: 44px 1fr; }
+  .luck-best { grid-column: 2; }
+  .block-list li { grid-template-columns: 1fr auto; }
+}
