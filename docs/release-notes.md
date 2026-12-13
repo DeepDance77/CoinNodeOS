@@ -1,5 +1,9 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.9**
+- Neuer Coin **Bitcoin Silver (BTCS)**: im Reiter Wallet (offizielle Seite und Bitcoin Silver Core) sowie bei Difficulty und unter „Blöcke und Glück“, sobald die Bitcoin-Silver-App installiert ist.
+- Neuer Reiter **Unterstützen**: freiwillige Spenden an das Projekt (BTC, BCH, DGB), mit Knopf zum Kopieren der Adresse. Es sind dieselben Adressen wie in den Pool-Apps.
+
 **Neu in 0.4.8**
 - Neuer Reiter **Wallet**: Links zu den Wallets für alle Coins der Pool-Apps (BTC, PPC, DGB, XEC, BCH, BCH2). Es gibt jeweils die offizielle Wallet-Übersicht des Projekts und, wo vorhanden, die offizielle Web-Wallet. Coins installierter Apps stehen oben.
 - Sicherheitshinweise gegen gefälschte Wallet-Seiten. Der Reiter läuft komplett ohne Hintergrunddienst.

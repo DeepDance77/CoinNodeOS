@@ -43,6 +43,14 @@ const COINS: Coin[] = [
     ],
   },
   {
+    app: "ppc-solo-bitcoinsilver", symbol: "BTCS", name: "Bitcoin Silver",
+    links: [
+      { label: ["Offizielle Seite mit Wallets", "Official site with wallets"], url: "https://bitcoinsilver.top", kind: "list" },
+      { label: ["Bitcoin Silver Core (GitHub)", "Bitcoin Silver Core (GitHub)"], url: "https://github.com/bitcoin-silver/core", kind: "desktop" },
+    ],
+    note: ["Achtung: Ein älteres, anderes „Bitcoin Silver“ (2018) ist nicht dieser Coin. Deine App nutzt Bitcoin Silver Core von github.com/bitcoin-silver.", "Careful: an older, different “Bitcoin Silver” (2018) is not this coin. Your app uses Bitcoin Silver Core from github.com/bitcoin-silver."],
+  },
+  {
     app: "ppc-solo-bch2", symbol: "BCH2", name: "Bitcoin Cash II",
     links: [
       { label: ["Wallet-Downloads", "Wallet downloads"], url: "https://bch2.org/download", kind: "list" },

@@ -234,3 +234,4 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .wallet-links li { display: flex; flex-direction: column; gap: 2px; }
 .wallet-links a { font-weight: 600; color: #a5b4fc; text-decoration: none; }
 .wallet-links a:hover, .wallet-links a:focus-visible { text-decoration: underline; }
+.donate-addr { display: block; word-break: break-all; font-size: 15px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); user-select: all; }

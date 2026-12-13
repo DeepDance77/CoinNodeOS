@@ -2,7 +2,7 @@ import { useState } from "react";
 import { T } from "../i18n";
 import { DISCORD_ADMIN, DISCORD_URL, GITHUB_ISSUES_URL } from "../support";
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   // Im Heimnetz läuft die Seite über http; dort gibt es navigator.clipboard oft nicht.
   try {
     if (navigator.clipboard && window.isSecureContext) {
