@@ -115,6 +115,34 @@ def _pool(app: dict) -> dict:
     return out
 
 
+OFFLINE_HIDE_SECONDS = 300          # Offline-Miner nach ca. 5 Minuten ausblenden
+_offline_since: dict[tuple[str, str], float] = {}
+
+
+def visible(miners: list[dict], now: float | None = None) -> list[dict]:
+    """Blendet Offline-Miner aus, die schon über 5 Minuten weg sind oder mit derselben IP auf einem anderen Coin minen."""
+    now = time.time() if now is None else now
+    online_ips = {m["ip"] for m in miners if m["online"] and m["ip"]}
+    out, seen = [], set()
+    for m in miners:
+        key = (m["app"], m["worker"])
+        if m["online"]:
+            _offline_since.pop(key, None)
+            out.append(m)
+            continue
+        seen.add(key)
+        since = _offline_since.setdefault(key, now)
+        gone = max(now - since, m.get("last_share_ago") or 0)
+        if m["ip"] and m["ip"] in online_ips:
+            continue                    # derselbe Miner mint gerade auf einem anderen Coin
+        if gone >= OFFLINE_HIDE_SECONDS:
+            continue
+        out.append(m)
+    for key in [k for k in _offline_since if k not in seen]:
+        _offline_since.pop(key, None)
+    return out
+
+
 def fleet(force: bool = False) -> dict:
     with _lock:
         if not force and _cache["data"] is not None and time.time() - _cache["t"] < CACHE_SECONDS:
@@ -126,6 +154,7 @@ def fleet(force: bool = False) -> dict:
         ips = sorted({m["ip"] for m in miners if m["ip"] and m["online"]})
         infos = dict(zip(ips, ex.map(device_info, ips)))
     _known_pools.update(p["app"] for p in pools if p["reachable"])
+    miners = visible(miners)
     for m in miners:
         m["device"] = infos.get(m["ip"]) if m["online"] else None
     online = [m for m in miners if m["online"]]

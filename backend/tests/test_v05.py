@@ -54,3 +54,18 @@ def test_kiosk_watchdog_restarts_when_page_gone(monkeypatch):
     assert any("restart" in c for c in calls)
     monkeypatch.setattr(kiosk, "monitors", lambda: [])  # ohne Monitor nie neu starten
     assert kiosk.watch_once(t + 1000) is False
+
+
+def test_offline_miners_hidden():
+    from coinnoded import miners as M
+    M._offline_since.clear()
+    def mk(app, w, ip, online, ago=None):
+        return {"app": app, "worker": w, "ip": ip, "online": online, "last_share_ago": ago}
+    ms = [mk("a", "x", "192.168.1.5", True), mk("b", "x", "192.168.1.5", False),   # gleiche IP, anderer Coin
+          mk("a", "y", "192.168.1.6", False), mk("a", "z", "192.168.1.7", False, ago=900)]
+    v = M.visible(ms, now=1000)
+    assert [(m["app"], m["worker"]) for m in v] == [("a", "x"), ("a", "y")]
+    v = M.visible(ms, now=1000 + 301)                                              # y ist jetzt über 5 Min. offline
+    assert [(m["app"], m["worker"]) for m in v] == [("a", "x")]
+    ms[2]["online"] = True                                                         # y wieder da
+    assert ("a", "y") in [(m["app"], m["worker"]) for m in M.visible(ms, now=2000)]
