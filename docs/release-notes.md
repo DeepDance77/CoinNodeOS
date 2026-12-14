@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.11**
+- Hinweis **„Neuer Block gefunden!“** oben in der Oberfläche, mit Coin, Höhe, Belohnung und Zeit. Er bleibt, bis du auf OK oder Ansehen tippst, und gilt dann für alle Geräte als gesehen. Keine Push-Nachricht und kein Hintergrunddienst: geprüft wird nur, solange CoinNodeOS offen ist. Beim ersten Mal zählen Blöcke der letzten 7 Tage als neu.
+
 **Neu in 0.4.10**
 - Startseite, Miner-Liste: Offline-Miner verschwinden nach etwa 5 Minuten. Hat ein Offline-Miner dieselbe IP wie ein Miner, der gerade auf einem anderen Coin mint, wird er sofort ausgeblendet, denn er ist ja aktiv. Kommt er wieder online, taucht er wieder auf.
 

@@ -221,3 +221,12 @@ def test_sampler(tmp_path, monkeypatch):
     (proc / "stat").write_text("cpu  150 0 150 900 0 0 0 0\n")
     s.sample()
     assert s.cpu["cpu"] == 50.0
+
+
+def test_blocks_seen(env):
+    client, _ = env
+    login(client)
+    d = client.get("/api/blocks").json()
+    assert d["seen_at"] <= d["now"] - 7 * 86400 + 5          # ohne Eintrag zählen die letzten 7 Tage als neu
+    assert client.post("/api/blocks/seen", headers=H).status_code == 200
+    assert client.get("/api/blocks").json()["seen_at"] >= d["now"]

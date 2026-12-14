@@ -235,6 +235,14 @@ def blocks_overview(refresh: bool = False):
     return coins.blocks_overview(force=refresh)
 
 
+@app.post("/api/blocks/seen")
+def blocks_seen():
+    """Hinweis „Neuer Block gefunden“ wegklicken: gilt für alle Geräte, die CoinNodeOS öffnen."""
+    now = int(time.time())
+    config.update(lambda d: d.__setitem__("blocks_seen_at", now))
+    return {"seen_at": now}
+
+
 @app.put("/api/coins/energy")
 def coins_energy(body: EnergyIn):
     data = body.model_dump()

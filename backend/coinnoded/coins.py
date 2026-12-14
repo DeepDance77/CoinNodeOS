@@ -216,4 +216,6 @@ def blocks_overview(force: bool = False) -> dict:
                     "blocks": p["blocks"], "total": p["total"], "round": rnd, "difficulty": p["difficulty"],
                     "hashrate": p["hashrate"], "effort": effort,
                     "price": {"eur": _num(pr.get("eur")), "usd": _num(pr.get("usd"))}})
-    return {"coins": out, "now": int(now), "prices_at": int(at) if at else None, "prices_error": err}
+    seen = config.load().get("blocks_seen_at")
+    seen = int(seen) if isinstance(seen, (int, float)) else int(now) - 7 * 86400   # ohne Eintrag: letzte 7 Tage zählen als neu
+    return {"coins": out, "now": int(now), "seen_at": seen, "prices_at": int(at) if at else None, "prices_error": err}
