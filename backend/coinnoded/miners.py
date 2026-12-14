@@ -3,6 +3,7 @@
 Quelle 1: die Pool-Apps selbst. Jede App mit Dashboard-Port wird unter http://127.0.0.1:<port>/api/miners gefragt
 (Format der DeepDance-Solo-Pools: Worker, IP, Status, Hashrate-Fenster, Shares, beste Difficulty).
 Quelle 2: Bitaxe/NerdQAxe (AxeOS) unter http://<IP>/api/system/info, für Temperatur, Leistung, Lüfter, Modell.
+Nur wenn dort nichts kommt: Harlo-OS unter http://<IP>/api/telemetry (Feldnamen nicht offiziell dokumentiert, siehe parse_harlo).
 
 Damit das sparsam bleibt, wird höchstens alle 15 Sekunden neu gefragt und parallel mit kurzen Zeitgrenzen.
 """
@@ -72,16 +73,80 @@ def parse_axeos(info: dict) -> dict:
     }
 
 
+def _first(*vals):
+    for v in vals:
+        if v not in (None, ""):
+            return v
+    return None
+
+
+def is_harlo(t: dict) -> bool:
+    if str(t.get("firmware") or "").lower().startswith("harlo-os"):
+        return True
+    return "hashrate_ghs" in t and any(k in t for k in ("asic_temp_c", "device_power_w", "miner_name", "asic_paused"))
+
+
+def parse_harlo(t: dict) -> dict:
+    """Harlo-OS /api/telemetry. Hashrate in GH/s. Die Feldnamen sind nicht offiziell dokumentiert; sie stammen aus
+    der Firmware-Analyse des Projekts HashFleet (SMWARREN/HashFleet, MinerHarloOSDriver.swift)."""
+    hr = _num(t.get("hashrate_ghs"))
+    profile = t.get("profile") if isinstance(t.get("profile"), dict) else {}
+    fans = [f for f in (t.get("fans") or []) if isinstance(f, dict)] if isinstance(t.get("fans"), list) else []
+    fan = fans[0] if fans else {}
+    pools = [p for p in (t.get("pools") or []) if isinstance(p, dict)] if isinstance(t.get("pools"), list) else []
+    p1 = pools[0] if pools else {}
+    acc = [p.get("accepted_shares") for p in pools if isinstance(p.get("accepted_shares"), (int, float))]
+    rej = [p.get("rejected_shares") for p in pools if isinstance(p.get("rejected_shares"), (int, float))]
+    return {
+        "model": _first(profile.get("name"), t.get("device_model"), profile.get("id"), "Harlo-OS"),
+        "asic": _first(profile.get("asic_model"), t.get("asic_model")),
+        "hostname": _first(t.get("miner_name"), profile.get("name")),
+        "firmware": _first(t.get("firmware_version"), t.get("version"), t.get("firmware")),
+        "hashrate": hr * 1e9 if hr is not None else None,
+        "temp": _num(t.get("asic_temp_c")),
+        "vr_temp": _num(t.get("vr_temp_c")),
+        "power": _num(_first(t.get("device_power_w"), t.get("asic_rail_power_w"))),
+        "fan_rpm": _num(fan.get("rpm")),
+        "fan_percent": _num(_first(fan.get("percent"), fan.get("applied_percent"), t.get("fan_duty_pct"))),
+        "best_diff": t.get("best_share_all_time"),
+        "best_session_diff": t.get("best_share_session"),
+        "uptime_s": _num(t.get("uptime_seconds")),
+        "shares_accepted": int(sum(acc)) if acc else None,
+        "shares_rejected": int(sum(rej)) if rej else None,
+        "stratum": f"{p1.get('host')}:{p1.get('port')}" if p1.get("host") and p1.get("port") else p1.get("host"),
+    }
+
+
+_harlo_ips: set[str] = set()   # IPs, die AxeOS nicht kennen, aber Harlo-OS sprechen
+
+
+def _harlo(ip: str) -> dict | None:
+    try:
+        t = _get_json(f"http://{ip}/api/telemetry", timeout=2.0)
+    except (OSError, ValueError):
+        return None
+    return parse_harlo(t) if isinstance(t, dict) and is_harlo(t) else None
+
+
 def device_info(ip: str) -> dict | None:
     now = time.time()
     hit = _devices.get(ip)
     if hit and now - hit[0] < DEVICE_CACHE_SECONDS:
         return hit[1]
-    try:
-        data = _get_json(f"http://{ip}/api/system/info", timeout=2.0)
-        res = parse_axeos(data) if isinstance(data, dict) and "hashRate" in data else None
-    except (OSError, ValueError):
-        res = None
+    res = None
+    if ip in _harlo_ips:
+        res = _harlo(ip)
+    if res is None:
+        try:
+            data = _get_json(f"http://{ip}/api/system/info", timeout=2.0)
+            res = parse_axeos(data) if isinstance(data, dict) and "hashRate" in data else None
+        except (OSError, ValueError):
+            res = None
+        if res is None:                       # kein AxeOS: vielleicht Harlo-OS
+            res = _harlo(ip)
+            (_harlo_ips.add if res else _harlo_ips.discard)(ip)
+        else:
+            _harlo_ips.discard(ip)
     _devices[ip] = (now, res)
     return res
 

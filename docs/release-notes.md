@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.12**
+- Miner mit **Harlo-OS** zeigen auf der Startseite jetzt auch Temperatur, Leistung, Lüfter und Modell (über `/api/telemetry`). Das ist experimentell: Harlo Labs hat die Schnittstelle nicht dokumentiert. Bitaxe und NerdQAxe mit AxeOS werden genau wie bisher abgefragt; Harlo-OS wird nur versucht, wenn AxeOS nicht antwortet.
+
 **Neu in 0.4.11**
 - Hinweis **„Neuer Block gefunden!“** oben in der Oberfläche, mit Coin, Höhe, Belohnung und Zeit. Er bleibt, bis du auf OK oder Ansehen tippst, und gilt dann für alle Geräte als gesehen. Keine Push-Nachricht und kein Hintergrunddienst: geprüft wird nur, solange CoinNodeOS offen ist. Beim ersten Mal zählen Blöcke der letzten 7 Tage als neu.
 

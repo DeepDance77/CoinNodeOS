@@ -69,3 +69,27 @@ def test_offline_miners_hidden():
     assert [(m["app"], m["worker"]) for m in v] == [("a", "x")]
     ms[2]["online"] = True                                                         # y wieder da
     assert ("a", "y") in [(m["app"], m["worker"]) for m in M.visible(ms, now=2000)]
+
+
+def test_harlo_fallback(monkeypatch):
+    from coinnoded import miners as M
+    M._devices.clear(); M._harlo_ips.clear()
+    harlo = {"miner_name": "harlo-b30", "firmware_version": "0.2.101", "hashrate_ghs": 30000, "device_power_w": 430,
+             "asic_temp_c": 58, "vr_temp_c": 49, "fans": [{"channel": 1, "rpm": 4200, "percent": 70}],
+             "pools": [{"slot": 1, "host": "192.168.1.2", "port": 9881, "accepted_shares": 10, "rejected_shares": 1}]}
+    axe = {"hashRate": 1210.5, "temp": 61.5, "power": 18.2}
+    calls = []
+    def fake(url, timeout=3.0):
+        calls.append(url)
+        if url.startswith("http://10.0.0.1/"):                       # AxeOS-Miner
+            return axe if url.endswith("/api/system/info") else None
+        if url.endswith("/api/system/info"):
+            raise OSError("404")
+        return harlo
+    monkeypatch.setattr(M, "_get_json", fake)
+    a = M.device_info("10.0.0.1")
+    assert a["hashrate"] == 1210.5e9 and calls == ["http://10.0.0.1/api/system/info"]   # AxeOS unverändert, kein Zusatzaufruf
+    h = M.device_info("10.0.0.2")
+    assert h["hostname"] == "harlo-b30" and h["hashrate"] == 30e12 and h["power"] == 430 and h["temp"] == 58
+    assert h["fan_rpm"] == 4200 and h["shares_accepted"] == 10 and h["stratum"] == "192.168.1.2:9881"
+    assert M.is_harlo({"foo": 1}) is False and M.is_harlo({"hashRate": 5}) is False
