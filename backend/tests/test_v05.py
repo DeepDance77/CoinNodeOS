@@ -93,3 +93,8 @@ def test_harlo_fallback(monkeypatch):
     assert h["hostname"] == "harlo-b30" and h["hashrate"] == 30e12 and h["power"] == 430 and h["temp"] == 58
     assert h["fan_rpm"] == 4200 and h["shares_accepted"] == 10 and h["stratum"] == "192.168.1.2:9881"
     assert M.is_harlo({"foo": 1}) is False and M.is_harlo({"hashRate": 5}) is False
+
+
+def test_parse_size():
+    from coinnoded.cleanup import parse_size
+    assert parse_size("1.5GB") == 1_500_000_000 and parse_size("0B") == 0 and parse_size("12.3MB") == 12_300_000 and parse_size("x") is None

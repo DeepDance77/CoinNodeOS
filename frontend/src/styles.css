@@ -239,3 +239,8 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .block-found { background: linear-gradient(135deg, #1d2f2a, #2a2160); border-color: #3c6f5c; }
 .block-found ul { margin: 0; padding-left: 18px; color: #c9f5df; }
 .block-found .row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.remove-ask { border: 1px solid #5a2a3a; background: #241522; border-radius: 12px; padding: 12px; margin-top: 10px; }
+.remove-ask p { margin: 0; }
+.leftovers .btn { white-space: nowrap; flex-shrink: 0; }
+.leftovers li > div { min-width: 0; overflow-wrap: anywhere; }

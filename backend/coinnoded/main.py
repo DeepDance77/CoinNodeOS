@@ -12,7 +12,7 @@ from fastapi.responses import PlainTextResponse
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import VERSION, apps, auth, backup, coins, config, console, diagnostics, jobs, kiosk, miners, ssh, storage, stores, system, tailscale, updates, wifi
+from . import VERSION, apps, auth, backup, cleanup, coins, config, console, diagnostics, jobs, kiosk, miners, ssh, storage, stores, system, tailscale, updates, wifi
 from .i18n import LANG, L, pick
 from .run import run
 
@@ -233,6 +233,28 @@ def coins_overview(refresh: bool = False):
 def blocks_overview(refresh: bool = False):
     """Gefundene Blöcke aller Pool-Apps, Glück der laufenden Runde und beste Shares."""
     return coins.blocks_overview(force=refresh)
+
+
+class LeftoverIn(BaseModel):
+    path: str = Field(max_length=1024)
+
+
+@app.get("/api/storage/leftovers")
+def storage_leftovers():
+    """Datenordner entfernter Apps und ungenutzte Programm-Abbilder."""
+    return {"folders": cleanup.leftovers(), "images_reclaimable": cleanup.docker_reclaimable()}
+
+
+@app.post("/api/storage/leftovers/delete")
+def storage_leftover_delete(body: LeftoverIn):
+    if body.path not in {x["path"] for x in cleanup.leftovers(with_size=False)}:
+        raise HTTPException(400, L("Dieser Ordner ist kein Rest einer entfernten App (mehr).", "This folder is not (or no longer) a leftover of a removed app."))
+    return _job("cleanup", body.path, lambda log: cleanup.delete_leftover(body.path, log))
+
+
+@app.post("/api/storage/prune-images")
+def storage_prune_images():
+    return _job("cleanup", "images", lambda log: cleanup.prune_images(log))
 
 
 @app.post("/api/blocks/seen")

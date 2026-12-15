@@ -33,6 +33,63 @@ type Backup = {
 
 const partName = (p: Part) => p.label || p.path.replace("/dev/", "");
 
+type Leftovers = { folders: { app_id: string; path: string; size: number | null }[]; images_reclaimable: number | null };
+
+function LeftoversCard() {
+  const { run, busy, tick } = useJobs();
+  const [d, setD] = useState<Leftovers | null>(null);
+  useEffect(() => {
+    get<Leftovers>("/api/storage/leftovers").then(setD).catch(() => {});
+  }, [tick]);
+  const imgJob = busy("images");
+  const nothing = d && d.folders.length === 0 && !d.images_reclaimable;
+  return (
+    <section className="card stack-sm">
+      <h2>{T("Reste von Apps", "App leftovers")}</h2>
+      <p className="muted small">
+        {T("Daten von Apps, die entfernt wurden, und Programm-Abbilder, die keine App mehr braucht. Daten installierter Apps tauchen hier nie auf.", "Data of removed apps and program images no app needs any more. Data of installed apps never shows up here.")}
+      </p>
+      {!d && <p className="muted">{T("Suche Reste … (bei großen Blockchains kann das etwas dauern)", "Looking for leftovers … (can take a moment with large blockchains)")}</p>}
+      {nothing && <p className="success">{T("Alles sauber, keine Reste gefunden.", "All clean, no leftovers found.")}</p>}
+      {d && d.folders.length > 0 && (
+        <ul className="list leftovers">
+          {d.folders.map((f) => {
+            const job = busy(f.path);
+            return (
+              <li key={f.path}>
+                <div>
+                  <b>{f.app_id}</b> <span className="muted small">{f.size != null ? fmtBytes(f.size) : ""}</span>
+                  <div className="muted small">{f.path}</div>
+                  {job && <pre className="log">{job.log.slice(-3).join("\n")}</pre>}
+                </div>
+                <button
+                  type="button"
+                  className="btn small danger"
+                  disabled={!!job}
+                  onClick={() =>
+                    confirm(T(`Daten von ${f.app_id} endgültig löschen${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? Installierst du die App neu, muss eine Node von vorn synchronisieren.`, `Permanently delete the data of ${f.app_id}${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? If you reinstall the app, a node has to sync from scratch.`)) &&
+                    run("/api/storage/leftovers/delete", { path: f.path })
+                  }
+                >
+                  {T("Löschen", "Delete")}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {d && !!d.images_reclaimable && (
+        <div className="row">
+          <span>{T("Ungenutzte Programm-Abbilder:", "Unused program images:")} <b>{fmtBytes(d.images_reclaimable)}</b></span>
+          <button type="button" className="btn small" disabled={!!imgJob} onClick={() => run("/api/storage/prune-images")}>
+            {imgJob ? T("räume auf …", "cleaning …") : T("Aufräumen", "Clean up")}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function Storage() {
   const { run, busy, tick } = useJobs();
   const [drives, setDrives] = useState<Drive[] | null>(null);
@@ -292,6 +349,8 @@ export function Storage() {
           })}
         </ul>
       </section>
+
+      <LeftoversCard />
     </div>
   );
 }

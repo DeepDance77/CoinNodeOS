@@ -159,12 +159,27 @@ def install(app_id: str, log=print) -> None:
 def uninstall(app_id: str, remove_data: bool, log=print) -> None:
     if app_id not in config.load()["installed"]:
         raise AppError(L("Die App ist nicht installiert.", "The app is not installed."))
+    images: list[str] = []
+    ddir = data_path(app_id)
     if (app_path(app_id) / COMPOSE_FILE).exists():
-        _compose(app_id, "down", "--remove-orphans", timeout=600, log=log)
+        r = run(compose_cmd(app_id, "config", "--images"), timeout=60, env=compose_env(app_id))
+        images = [x.strip() for x in r.out.splitlines() if x.strip()] if r.ok else []
+        _compose(app_id, "down", "--remove-orphans", *(["--volumes"] if remove_data else []), timeout=600, log=log)
     shutil.rmtree(app_path(app_id), ignore_errors=True)
+    # Programm-Abbilder der App löschen, damit der Platz frei wird. Braucht eine andere App dasselbe Abbild,
+    # lehnt Docker das Löschen ab und es bleibt einfach liegen.
+    freed = 0
+    for img in images:
+        if run(["docker", "image", "rm", img], timeout=300).ok:
+            freed += 1
+    if freed:
+        log(L(f"{freed} Programm-Abbild(er) gelöscht", f"Deleted {freed} program image(s)"))
     if remove_data:
         log(L("Lösche die Daten der App", "Deleting the app's data"))
-        shutil.rmtree(data_path(app_id), ignore_errors=True)
+        shutil.rmtree(ddir, ignore_errors=True)
+    else:
+        log(L(f"Daten bleiben erhalten in {ddir}. Löschen kannst du sie später unter Speicher & Backup → Reste von Apps.",
+              f"Data is kept in {ddir}. You can delete it later under Storage & Backup → App leftovers."))
     config.update(lambda d: d["installed"].pop(app_id, None))
     log(L("Entfernt", "Removed"))
 

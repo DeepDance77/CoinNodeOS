@@ -1,5 +1,10 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.13**
+- **App entfernen** fragt jetzt, was mit den Daten passieren soll: behalten (wie bisher) oder löschen und Platz freigeben. Bisher blieben die Daten, z. B. die Blockchain, immer liegen.
+- Beim Entfernen werden auch die Programm-Abbilder der App gelöscht, sofern keine andere App sie braucht.
+- Neu unter **Speicher & Backup → Reste von Apps**: zeigt Datenordner entfernter Apps mit Größe und löscht sie auf Wunsch. Ungenutzte Programm-Abbilder lassen sich mit einem Klick aufräumen. Daten installierter Apps tauchen dort nie auf.
+
 **Neu in 0.4.12**
 - Miner mit **Harlo-OS** zeigen auf der Startseite jetzt auch Temperatur, Leistung, Lüfter und Modell (über `/api/telemetry`). Das ist experimentell: Harlo Labs hat die Schnittstelle nicht dokumentiert. Bitaxe und NerdQAxe mit AxeOS werden genau wie bisher abgefragt; Harlo-OS wird nur versucht, wenn AxeOS nicht antwortet.
 

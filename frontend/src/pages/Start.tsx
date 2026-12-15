@@ -217,25 +217,42 @@ function MinerList({ miners }: { miners: FleetMiner[] }) {
 function AppMore({ app, onClose }: { app: InstalledApp; onClose: () => void }) {
   const { run, busy } = useJobs();
   const [logs, setLogs] = useState<string | null>(null);
+  const [ask, setAsk] = useState(false);
   const job = busy(app.id);
   return (
     <div className="app-more">
       <div className="row">
         <button type="button" className="btn small" disabled={!!job} onClick={() => run(`/api/apps/${app.id}/restart`)}>{T("Neu starten", "Restart")}</button>
         <button type="button" className="btn small" onClick={() => get<{ logs: string }>(`/api/apps/${app.id}/logs?lines=200`).then((r) => setLogs(r.logs)).catch((e) => setLogs(String(e.message)))}>{T("Protokoll", "Log")}</button>
-        <button
-          type="button"
-          className="btn small danger"
-          disabled={!!job}
-          onClick={() => {
-            if (!confirm(T(`${app.name} entfernen? Die Daten (z. B. die Blockchain) bleiben erhalten.`, `Remove ${app.name}? The data (e.g. the blockchain) is kept.`))) return;
-            run(`/api/apps/${app.id}/uninstall`, { remove_data: false });
-            onClose();
-          }}
-        >
+        <button type="button" className="btn small danger" disabled={!!job} onClick={() => setAsk(!ask)}>
           {T("Entfernen", "Remove")}
         </button>
       </div>
+      {ask && !job && (
+        <div className="remove-ask stack-sm">
+          <p className="small">
+            {T(`${app.name} entfernen. Was soll mit den Daten passieren (z. B. der Blockchain)?`, `Remove ${app.name}. What should happen to the data (e.g. the blockchain)?`)}
+          </p>
+          <div className="row">
+            <button type="button" className="btn small" onClick={() => { run(`/api/apps/${app.id}/uninstall`, { remove_data: false }); onClose(); }}>
+              {T("Daten behalten", "Keep data")}
+            </button>
+            <button
+              type="button"
+              className="btn small danger"
+              onClick={() => {
+                if (!confirm(T(`Alle Daten von ${app.name} endgültig löschen? Eine Node muss danach neu synchronisieren.`, `Permanently delete all data of ${app.name}? A node has to sync again afterwards.`))) return;
+                run(`/api/apps/${app.id}/uninstall`, { remove_data: true });
+                onClose();
+              }}
+            >
+              {T("Daten löschen und Platz freigeben", "Delete data and free space")}
+            </button>
+            <button type="button" className="btn small" onClick={() => setAsk(false)}>{T("Abbrechen", "Cancel")}</button>
+          </div>
+          <p className="muted small">{T("Behaltene Daten kannst du später unter Speicher & Backup → Reste von Apps löschen.", "Kept data can be deleted later under Storage & Backup → App leftovers.")}</p>
+        </div>
+      )}
       {job && job.log.length > 0 && <pre className="log">{job.log.slice(-8).join("\n")}</pre>}
       {logs != null && <pre className="log tall">{logs || T("Kein Protokoll.", "No log.")}</pre>}
     </div>

@@ -158,6 +158,29 @@ def test_store_install_flow(env):
     assert jobs.wait(job["id"])["state"] == "done"
     assert client.get("/api/apps").json() == []
     assert (config.app_data_dir() / "ppc-solo-pool").is_dir()
+    assert any(c[:3] == ["docker", "image", "rm"] for c, _ in fake.calls)            # Programm-Abbilder werden gelöscht
+
+    # Behaltene Daten tauchen als Rest auf und lassen sich löschen
+    (config.app_data_dir() / "ppc-solo-pool" / "chain.dat").write_bytes(b"x" * 1000)
+    (config.app_data_dir() / ".restore-x").mkdir()
+    left = client.get("/api/storage/leftovers").json()["folders"]
+    assert [x["app_id"] for x in left] == ["ppc-solo-pool"] and left[0]["size"] == 1000
+    assert client.post("/api/storage/leftovers/delete", json={"path": "/etc"}, headers=H).status_code == 400
+    job = client.post("/api/storage/leftovers/delete", json={"path": left[0]["path"]}, headers=H).json()
+    assert jobs.wait(job["id"])["state"] == "done"
+    assert not (config.app_data_dir() / "ppc-solo-pool").exists()
+    assert client.get("/api/storage/leftovers").json()["folders"] == []
+
+
+def test_installed_data_is_not_leftover(env):
+    client, _ = env
+    login(client)
+    jobs.wait(client.post("/api/stores/refresh", headers=H).json()["id"])
+    assert jobs.wait(client.post("/api/apps/ppc-solo-pool/install", headers=H).json()["id"])["state"] == "done"
+    assert client.get("/api/storage/leftovers").json()["folders"] == []
+    job = client.post("/api/apps/ppc-solo-pool/uninstall", json={"remove_data": True}, headers=H).json()
+    assert jobs.wait(job["id"])["state"] == "done"
+    assert not (config.app_data_dir() / "ppc-solo-pool").exists()
 
 
 def test_port_conflict(env):
