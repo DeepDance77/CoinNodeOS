@@ -1,5 +1,11 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.14**
+- **NMMiner** wird erkannt: Name, Hashrate, Temperatur, Shares und beste Difficulty direkt vom Gerät. Die Leistung in Watt meldet der NMMiner nicht.
+- **Backup auf USB-Stick:** Der Fortschritt zeigt jetzt, was wirklich auf dem Laufwerk ist. Bisher stand er schnell bei 100 % und hing dann lange. Während der Sicherung steht „Laufwerk nicht abziehen!“, danach eine grüne Meldung „Backup fertig“ mit dem Knopf „Sicher auswerfen“. Die Meldung bleibt auch nach dem Neuladen der Seite sichtbar.
+- **Reste von Apps** zeigt den Namen der App (z. B. „Bitcoin Solo Pool“) statt der Kennung „ppc-solo-…“.
+- Der Abschnitt **Blöcke und Glück** auf der Startseite ist entfernt. Der Hinweis „Neuer Block gefunden!“ bleibt.
+
 **Neu in 0.4.13**
 - **App entfernen** fragt jetzt, was mit den Daten passieren soll: behalten (wie bisher) oder löschen und Platz freigeben. Bisher blieben die Daten, z. B. die Blockchain, immer liegen.
 - Beim Entfernen werden auch die Programm-Abbilder der App gelöscht, sofern keine andere App sie braucht.

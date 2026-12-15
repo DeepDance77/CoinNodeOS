@@ -98,3 +98,20 @@ def test_harlo_fallback(monkeypatch):
 def test_parse_size():
     from coinnoded.cleanup import parse_size
     assert parse_size("1.5GB") == 1_500_000_000 and parse_size("0B") == 0 and parse_size("12.3MB") == 12_300_000 and parse_size("x") is None
+
+
+def test_nmminer(monkeypatch):
+    from coinnoded import miners as M
+    M._devices.clear(); M._harlo_ips.clear()
+    nm = {"identity": {"hwModel": "NMMiner", "hostName": "NMMiner-ABCD", "fwVersion": "2.1.0", "rssi": -62},
+          "miner": {"hashRate": 2.45, "sAccepted": 42, "sRejected": 0, "uptimeSeconds": 5025, "bestDiffSession": "45.20K", "bestDiffEver": "1.23M"},
+          "stratum": {"url": "192.168.1.2:9881", "user": "addr.worker"}, "temps": {"vcore": 42.5, "asic": None}}
+    calls = []
+    def fake(url, timeout=3.0):
+        calls.append(url)
+        return nm
+    monkeypatch.setattr(M, "_get_json", fake)
+    d = M.device_info("10.0.0.9")
+    assert d["hostname"] == "NMMiner-ABCD" and d["hashrate"] == 2.45e9 and d["temp"] == 42.5 and d["power"] is None
+    assert d["shares_accepted"] == 42 and d["stratum"] == "192.168.1.2:9881" and d["best_diff"] == "1.23M"
+    assert calls == ["http://10.0.0.9/api/system/info"]                     # kein zusätzlicher Aufruf

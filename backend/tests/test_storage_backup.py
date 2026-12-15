@@ -114,7 +114,13 @@ def test_backup_and_restore_roundtrip_with_split(env, monkeypatch):
     monkeypatch.setattr(apps, "start", lambda a, log=print: started.append(("start", a)))
     (storage.mount_point("1234-ABCD")).mkdir(parents=True, exist_ok=True)
 
-    m = backup.create("ppc-solo-pool", "1234-ABCD", log=lambda *_: None)
+    monkeypatch.setattr(backup.SplitWriter, "SYNC_BYTES", 1000)            # oft wirklich schreiben, wie auf dem Stick
+    seen = []
+    def log(*_):
+        pass
+    log.progress = seen.append
+    m = backup.create("ppc-solo-pool", "1234-ABCD", log=log)
+    assert m["drive"] == "1234-ABCD" and seen and max(seen) <= 99           # 100 % erst, wenn der Auftrag fertig ist
     assert len(m["parts"]) >= 3 and started == [("stop", "ppc-solo-pool"), ("start", "ppc-solo-pool")]
     listed = backup.list_backups()
     assert listed[0]["name"] == m["name"] and listed[0]["complete"] is True

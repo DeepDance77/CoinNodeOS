@@ -51,6 +51,24 @@ def _busy_ids() -> set[str]:
     return {j.get("target") for j in jobs.active()}
 
 
+def app_name(app_id: str) -> str:
+    """Lesbarer Name einer (entfernten) App statt der Kennung wie „ppc-solo-bitcoin“."""
+    name = (config.load().get("removed_names") or {}).get(app_id)
+    if name:
+        return name
+    try:
+        from . import stores
+        src = stores.find_app(app_id)
+        if src:
+            return stores.read_app(src, src.parent.name).get("name") or app_id
+    except Exception:  # noqa: BLE001 - nur für die Anzeige
+        pass
+    from .coins import COINS
+    if app_id in COINS:
+        return f"{COINS[app_id]['name']} Solo Pool"
+    return app_id
+
+
 def leftovers(with_size: bool = True) -> list[dict]:
     """Datenordner ohne installierte App."""
     installed = config.load()["installed"]
@@ -68,7 +86,8 @@ def leftovers(with_size: bool = True) -> list[dict]:
                 continue                                   # versteckte Arbeitsordner (.restore-…) und Fremdes auslassen
             if name in installed or name in busy or os.path.realpath(p) in used:
                 continue
-            out.append({"app_id": name, "path": str(p), "size": _size(p) if with_size else None})
+            out.append({"app_id": name, "name": app_name(name) if with_size else name, "path": str(p),
+                        "size": _size(p) if with_size else None})
     return out
 
 

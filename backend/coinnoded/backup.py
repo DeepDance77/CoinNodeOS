@@ -34,7 +34,13 @@ class BackupError(Exception):
 
 
 class SplitWriter(io.RawIOBase):
-    """Schreibt fortlaufend in base.000, base.001, … mit höchstens part_size Bytes pro Datei."""
+    """Schreibt fortlaufend in base.000, base.001, … mit höchstens part_size Bytes pro Datei.
+
+    Alle SYNC_BYTES wird wirklich aufs Laufwerk geschrieben (fdatasync). Sonst landet viel im Zwischenspeicher:
+    die Anzeige stünde schnell bei 100 %, und am Ende hinge die Sicherung lange, ohne dass man sieht, warum.
+    """
+
+    SYNC_BYTES = 128 * 1024 * 1024
 
     def __init__(self, base: Path, part_size: int, progress=None):
         self.base, self.part_size, self.progress = base, part_size, progress
@@ -42,6 +48,7 @@ class SplitWriter(io.RawIOBase):
         self.written = 0
         self._f = None
         self._in_part = 0
+        self._unsynced = 0
 
     def _next(self):
         if self._f:
@@ -65,7 +72,12 @@ class SplitWriter(io.RawIOBase):
             k = min(len(mv) - n, self.part_size - self._in_part)
             self._f.write(mv[n:n + k])
             self._in_part += k
+            self._unsynced += k
             n += k
+            if self._unsynced >= self.SYNC_BYTES:
+                self._f.flush()
+                os.fdatasync(self._f.fileno())
+                self._unsynced = 0
         self.written += n
         if self.progress:
             self.progress(self.written)
@@ -117,8 +129,11 @@ class SplitReader(io.RawIOBase):
 
 def _throttled(log, total: int, verb: str):
     state = {"t": 0.0}
+    prog = getattr(log, "progress", None)
 
     def report(done: int):
+        if prog and total:
+            prog(min(99, 100 * done / total))         # 100 % erst, wenn wirklich alles fertig ist
         now = time.time()
         if now - state["t"] >= 5 or done >= total:
             state["t"] = now
@@ -156,7 +171,7 @@ def create(app_id: str, uuid: str, log=print) -> dict:
 
     was_running = apps.is_running(app_id)
     if was_running:
-        log(L("Stoppe die App, damit die Daten in einem sauberen Zustand gesichert werden", "Stopping the app so the data is saved in a clean state"))
+        log(L("Stoppe die App, damit die Daten in einem sauberen Zustand gesichert werden (eine Node braucht dafür bis zu 5 Minuten)", "Stopping the app so the data is saved in a clean state (a node can take up to 5 minutes)"))
         apps.stop(app_id, log)
     writer = SplitWriter(target / f"{name}.tar", split, _throttled(log, data_bytes, L("Gesichert", "Saved")))
     ok = False
@@ -164,6 +179,7 @@ def create(app_id: str, uuid: str, log=print) -> dict:
         with tarfile.open(fileobj=writer, mode="w|", format=tarfile.PAX_FORMAT) as tar:
             tar.add(str(app_dir), arcname="app")
             tar.add(str(data_dir), arcname="data")
+        log(L("Schreibe die letzten Daten auf das Laufwerk …", "Writing the last data to the drive …"))
         writer.close()
         store_url = None
         for s in stores.list_stores():
@@ -181,7 +197,7 @@ def create(app_id: str, uuid: str, log=print) -> dict:
         os.sync()
         ok = True
         log(L(f"Backup fertig: {name} ({writer.written/1e9:.1f} GB)", f"Backup done: {name} ({writer.written/1e9:.1f} GB)"))
-        return manifest
+        return {**manifest, "drive": uuid}
     finally:
         if not writer.closed:
             writer.close()

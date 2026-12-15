@@ -180,7 +180,14 @@ def uninstall(app_id: str, remove_data: bool, log=print) -> None:
     else:
         log(L(f"Daten bleiben erhalten in {ddir}. Löschen kannst du sie später unter Speicher & Backup → Reste von Apps.",
               f"Data is kept in {ddir}. You can delete it later under Storage & Backup → App leftovers."))
-    config.update(lambda d: d["installed"].pop(app_id, None))
+    def rec(d):
+        gone = d["installed"].pop(app_id, None) or {}
+        names = d.setdefault("removed_names", {})
+        if remove_data:
+            names.pop(app_id, None)
+        elif gone.get("name"):
+            names[app_id] = gone["name"]          # damit „Reste von Apps“ den Namen statt der Kennung zeigt
+    config.update(rec)
     log(L("Entfernt", "Removed"))
 
 

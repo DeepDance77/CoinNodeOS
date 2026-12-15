@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { del, fmtBytes, get, InstalledApp, post } from "../api";
 import { useJobs } from "../jobs";
+import { JobProgress } from "./parts";
 import { locale, T } from "../i18n";
 
 type Part = {
@@ -33,7 +34,7 @@ type Backup = {
 
 const partName = (p: Part) => p.label || p.path.replace("/dev/", "");
 
-type Leftovers = { folders: { app_id: string; path: string; size: number | null }[]; images_reclaimable: number | null };
+type Leftovers = { folders: { app_id: string; name: string; path: string; size: number | null }[]; images_reclaimable: number | null };
 
 function LeftoversCard() {
   const { run, busy, tick } = useJobs();
@@ -58,7 +59,7 @@ function LeftoversCard() {
             return (
               <li key={f.path}>
                 <div>
-                  <b>{f.app_id}</b> <span className="muted small">{f.size != null ? fmtBytes(f.size) : ""}</span>
+                  <b>{f.name}</b> <span className="muted small">{f.size != null ? fmtBytes(f.size) : ""}</span>
                   <div className="muted small">{f.path}</div>
                   {job && <pre className="log">{job.log.slice(-3).join("\n")}</pre>}
                 </div>
@@ -67,7 +68,7 @@ function LeftoversCard() {
                   className="btn small danger"
                   disabled={!!job}
                   onClick={() =>
-                    confirm(T(`Daten von ${f.app_id} endgültig löschen${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? Installierst du die App neu, muss eine Node von vorn synchronisieren.`, `Permanently delete the data of ${f.app_id}${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? If you reinstall the app, a node has to sync from scratch.`)) &&
+                    confirm(T(`Daten von ${f.name} endgültig löschen${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? Installierst du die App neu, muss eine Node von vorn synchronisieren.`, `Permanently delete the data of ${f.name}${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? If you reinstall the app, a node has to sync from scratch.`)) &&
                     run("/api/storage/leftovers/delete", { path: f.path })
                   }
                 >
@@ -91,7 +92,7 @@ function LeftoversCard() {
 }
 
 export function Storage() {
-  const { run, busy, tick } = useJobs();
+  const { run, busy, tick, jobs } = useJobs();
   const [drives, setDrives] = useState<Drive[] | null>(null);
   const [dataDrive, setDataDrive] = useState<string | null>(null);
   const [apps, setApps] = useState<InstalledApp[]>([]);
@@ -111,6 +112,13 @@ export function Storage() {
     get<Backup[]>("/api/backups").then(setBackups).catch(() => {});
   };
   useEffect(load, [tick]);
+
+  const appName = (id: string) => apps.find((a) => a.id === id)?.name || id;
+  const backupJobs = Object.values(jobs).filter((j) => j.kind === "backup");
+  const bkRunning = backupJobs.find((j) => j.state === "running");
+  const bkDone = backupJobs.filter((j) => j.state !== "running").slice(-1)[0];
+  const bkDriveId = (bkDone?.result as { drive?: string } | null)?.drive;
+  const bkDrivePart = drives?.flatMap((d) => d.partitions).find((p) => p.uuid === bkDriveId);
 
   const act = async (fn: () => Promise<unknown>) => {
     setErr(null);
@@ -309,7 +317,30 @@ export function Storage() {
             {T("Jetzt sichern", "Back up now")}
           </button>
         </div>
-        {bkApp && busy(bkApp)?.kind === "backup" && <pre className="log">{busy(bkApp)!.log.slice(-4).join("\n")}</pre>}
+        {bkRunning && (
+          <div className="stack-sm">
+            <b>{T(`Sicherung von ${appName(bkRunning.target)} läuft. Laufwerk nicht abziehen!`, `Backing up ${appName(bkRunning.target)}. Do not unplug the drive!`)}</b>
+            <JobProgress job={bkRunning} />
+          </div>
+        )}
+        {!bkRunning && bkDone && bkDone.state === "done" && (
+          <div className="banner done-box stack-sm">
+            <b>✓ {T("Backup fertig", "Backup done")}: {appName(bkDone.target)} · {fmtBytes((bkDone.result as { archive_bytes?: number } | null)?.archive_bytes)}</b>
+            {bkDrivePart?.mountpoint ? (
+              <>
+                <span>{T("Um das Laufwerk abzuziehen, tippe zuerst auf „Sicher auswerfen“. Danach kannst du es entfernen.", "To unplug the drive, first tap \"Safely eject\". Then you can remove it.")}</span>
+                <div className="row">
+                  <button type="button" className="btn small primary" onClick={() => act(() => post(`/api/drives/${bkDrivePart.uuid}/unmount`, { forget: false }))}>
+                    {T("Sicher auswerfen", "Safely eject")}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <span>{T("Das Laufwerk ist ausgeworfen. Du kannst es jetzt abziehen.", "The drive is ejected. You can unplug it now.")}</span>
+            )}
+          </div>
+        )}
+        {!bkRunning && bkDone && bkDone.state === "failed" && <p className="error">{T("Backup fehlgeschlagen", "Backup failed")}: {bkDone.error}</p>}
         {mounted.length === 0 && <p className="hint">{T("Binde zuerst oben ein Laufwerk ein.", "First mount a drive above.")}</p>}
       </section>
 

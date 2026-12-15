@@ -165,6 +165,7 @@ def test_store_install_flow(env):
     (config.app_data_dir() / ".restore-x").mkdir()
     left = client.get("/api/storage/leftovers").json()["folders"]
     assert [x["app_id"] for x in left] == ["ppc-solo-pool"] and left[0]["size"] == 1000
+    assert "ppc" not in left[0]["name"].lower().split()[0]                            # Name statt Kennung
     assert client.post("/api/storage/leftovers/delete", json={"path": "/etc"}, headers=H).status_code == 400
     job = client.post("/api/storage/leftovers/delete", json={"path": left[0]["path"]}, headers=H).json()
     assert jobs.wait(job["id"])["state"] == "done"

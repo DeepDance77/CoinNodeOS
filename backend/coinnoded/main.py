@@ -357,7 +357,12 @@ def app_logs(app_id: str, lines: int = 200):
 
 @app.get("/api/jobs")
 def active_jobs():
-    return jobs.active()
+    out = jobs.active()
+    if not any(j["kind"] == "backup" for j in out):
+        last = jobs.last_finished("backup")
+        if last:
+            out.append(last)
+    return out
 
 
 @app.get("/api/jobs/{job_id}")

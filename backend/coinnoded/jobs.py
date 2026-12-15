@@ -24,7 +24,7 @@ def start(kind: str, target: str, fn) -> dict:
             raise Busy(L(f"Für {target} läuft schon eine Aufgabe.", f"A task is already running for {target}."))
         _busy.add(target)
         job = {"id": uuid.uuid4().hex[:12], "kind": kind, "target": target, "state": "running",
-               "log": [], "progress": None, "error": None, "started": time.time(), "finished": None}
+               "log": [], "progress": None, "error": None, "result": None, "started": time.time(), "finished": None}
         _jobs[job["id"]] = job
         if len(_jobs) > MAX_JOBS:
             for old in sorted(_jobs.values(), key=lambda j: j["started"])[: len(_jobs) - MAX_JOBS]:
@@ -46,8 +46,11 @@ def start(kind: str, target: str, fn) -> dict:
     def runner():
         LANG.set(lang)
         try:
-            fn(log)
+            res = fn(log)
             state, err = "done", None
+            if isinstance(res, dict):
+                with _lock:
+                    job["result"] = res
         except Exception as e:  # Fehler landen im Auftrag, nicht im Dienst
             state, err = "failed", str(e)
         with _lock:
@@ -69,6 +72,15 @@ def get(job_id: str) -> dict | None:
 def active() -> list[dict]:
     with _lock:
         return [{**j, "log": list(j["log"][-5:])} for j in _jobs.values() if j["state"] == "running"]
+
+
+def last_finished(kind: str, max_age: float = 86400) -> dict | None:
+    """Zuletzt beendeter Auftrag einer Art, z. B. damit „Backup fertig“ auch nach dem Neuladen der Seite sichtbar ist."""
+    now = time.time()
+    with _lock:
+        done = [j for j in _jobs.values() if j["kind"] == kind and j["state"] != "running" and now - (j["finished"] or 0) < max_age]
+        j = max(done, key=lambda x: x["finished"], default=None)
+        return {**j, "log": list(j["log"][-5:])} if j else None
 
 
 def wait(job_id: str, timeout: float = 10) -> dict | None:

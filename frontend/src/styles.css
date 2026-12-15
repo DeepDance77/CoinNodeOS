@@ -244,3 +244,4 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .remove-ask p { margin: 0; }
 .leftovers .btn { white-space: nowrap; flex-shrink: 0; }
 .leftovers li > div { min-width: 0; overflow-wrap: anywhere; }
+.done-box { background: #12291f; border-color: #2f6b4f; color: #c9f5df; }

@@ -2,7 +2,7 @@
 
 Quelle 1: die Pool-Apps selbst. Jede App mit Dashboard-Port wird unter http://127.0.0.1:<port>/api/miners gefragt
 (Format der DeepDance-Solo-Pools: Worker, IP, Status, Hashrate-Fenster, Shares, beste Difficulty).
-Quelle 2: Bitaxe/NerdQAxe (AxeOS) unter http://<IP>/api/system/info, für Temperatur, Leistung, Lüfter, Modell.
+Quelle 2: Bitaxe/NerdQAxe (AxeOS) und NMMiner unter http://<IP>/api/system/info, für Temperatur, Leistung, Lüfter, Modell.
 Nur wenn dort nichts kommt: Harlo-OS unter http://<IP>/api/telemetry (Feldnamen nicht offiziell dokumentiert, siehe parse_harlo).
 
 Damit das sparsam bleibt, wird höchstens alle 15 Sekunden neu gefragt und parallel mit kurzen Zeitgrenzen.
@@ -73,6 +73,37 @@ def parse_axeos(info: dict) -> dict:
     }
 
 
+def is_nmminer(info: dict) -> bool:
+    return isinstance(info.get("miner"), dict) and "hashRate" in info["miner"] and isinstance(info.get("identity"), dict)
+
+
+def parse_nmminer(info: dict) -> dict:
+    """NMMiner (ESP32-Lotterieminer): gleiche Adresse wie AxeOS, aber verschachtelt. Hashrate in GH/s.
+    Quelle: NMMiner API Reference (Firmware 2.1.0). Leistung meldet das Gerät nicht."""
+    ident, m = info.get("identity") or {}, info.get("miner") or {}
+    temps = info.get("temps") if isinstance(info.get("temps"), dict) else {}
+    st = info.get("stratum") if isinstance(info.get("stratum"), dict) else {}
+    hr = _num(m.get("hashRate"))
+    return {
+        "model": ident.get("hwModel") or "NMMiner",
+        "asic": None,
+        "hostname": ident.get("hostName"),
+        "firmware": ident.get("fwVersion"),
+        "hashrate": hr * 1e9 if hr is not None else None,
+        "temp": _num(temps.get("asic")) if temps.get("asic") is not None else _num(temps.get("vcore")),
+        "vr_temp": None,
+        "power": None,
+        "fan_rpm": None,
+        "fan_percent": None,
+        "best_diff": m.get("bestDiffEver"),
+        "best_session_diff": m.get("bestDiffSession"),
+        "uptime_s": _num(m.get("uptimeSeconds")),
+        "shares_accepted": m.get("sAccepted"),
+        "shares_rejected": m.get("sRejected"),
+        "stratum": st.get("url"),
+    }
+
+
 def _first(*vals):
     for v in vals:
         if v not in (None, ""):
@@ -139,7 +170,10 @@ def device_info(ip: str) -> dict | None:
     if res is None:
         try:
             data = _get_json(f"http://{ip}/api/system/info", timeout=2.0)
-            res = parse_axeos(data) if isinstance(data, dict) and "hashRate" in data else None
+            if isinstance(data, dict) and "hashRate" in data:
+                res = parse_axeos(data)
+            elif isinstance(data, dict) and is_nmminer(data):
+                res = parse_nmminer(data)
         except (OSError, ValueError):
             res = None
         if res is None:                       # kein AxeOS: vielleicht Harlo-OS
