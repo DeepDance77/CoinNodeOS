@@ -116,7 +116,10 @@ jobs:
         run: |
           xz -dc "$IMG" > /tmp/pi.img
           LOOP=$(sudo losetup -fP --show /tmp/pi.img)
+          sudo udevadm settle || true
+          for i in $(seq 1 20); do [ -b "${LOOP}p1" ] && [ -b "${LOOP}p2" ] && break; sleep 1; done
           sudo mount "${LOOP}p2" /mnt
+          test -d /mnt/boot/firmware || { echo "Root-Partition ohne /boot/firmware:"; ls /mnt /mnt/boot; exit 1; }
           sudo mount "${LOOP}p1" /mnt/boot/firmware
           set -x
           test -x /mnt/opt/coinnodeos/venv/bin/python
@@ -128,7 +131,10 @@ jobs:
           grep -q 'cgroup_enable=memory' /mnt/boot/firmware/cmdline.txt
           sudo chroot /mnt /opt/coinnodeos/venv/bin/python -c "import sys; sys.path.insert(0, '/opt/coinnodeos/current/backend'); import coinnoded.main; print('coinnoded ok')"
           grep coinnode /mnt/etc/group | grep docker
-          sudo umount /mnt/boot/firmware /mnt; sudo losetup -d "$LOOP"
+          set +x; sync
+          sudo umount /mnt/boot/firmware || sudo umount -l /mnt/boot/firmware
+          sudo umount /mnt || sudo umount -l /mnt
+          sudo losetup -d "$LOOP" || true
       - uses: actions/upload-artifact@v4
         with:
           name: image-pi
