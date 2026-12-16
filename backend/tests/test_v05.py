@@ -117,8 +117,9 @@ def test_nmminer(monkeypatch):
     assert calls == ["http://10.0.0.9/api/system/info"]                     # kein zusätzlicher Aufruf
 
 
-def test_auto_update(monkeypatch):
+def test_auto_update(tmp_path, monkeypatch):
     import time as _t
+    monkeypatch.setenv("COINNODEOS_ROOT", str(tmp_path / "root"))
     from coinnoded import updates as U, jobs
     started = []
     monkeypatch.setattr(jobs, "start", lambda kind, target, fn: started.append((kind, target)) or {})
