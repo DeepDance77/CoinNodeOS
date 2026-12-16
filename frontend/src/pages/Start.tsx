@@ -1,3 +1,4 @@
+import { isKiosk, openInKiosk } from "../kiosk";
 import { ask as askDialog } from "../ask";
 import { useEffect, useState } from "react";
 import { Fleet, FleetMiner, fmtAgo, fmtBytes, fmtDiff, fmtHash, fmtUptime, get, InstalledApp, SystemInfo, Tailscale } from "../api";
@@ -123,7 +124,11 @@ export function Start() {
                 </div>
                 <div className="app-actions">
                   {a.port && a.status !== "stopped" && (
-                    <a className="btn small primary" href={`${location.protocol}//${host}:${a.port}/`} target="_blank" rel="noreferrer">{T("Öffnen", "Open")}</a>
+                    isKiosk ? (
+                      <button type="button" className="btn small primary" onClick={() => openInKiosk(`${location.protocol}//${host}:${a.port}/`)}>{T("Öffnen", "Open")}</button>
+                    ) : (
+                      <a className="btn small primary" href={`${location.protocol}//${host}:${a.port}/`} target="_blank" rel="noreferrer">{T("Öffnen", "Open")}</a>
+                    )
                   )}
                   {a.status === "stopped" ? (
                     <button type="button" className="btn small" disabled={!!job} onClick={() => run(`/api/apps/${a.id}/start`)}>{T("Starten", "Start")}</button>

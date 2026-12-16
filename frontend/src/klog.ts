@@ -1,5 +1,10 @@
 // Im Kiosk gibt es keine Entwicklerwerkzeuge: Meldungen der Seite gehen ins Systemprotokoll (und damit in die Diagnose).
-export const isKiosk = new URLSearchParams(location.search).has("kiosk") || /\bWPE\b/.test(navigator.userAgent);
+// Kiosk = Browser am Monitor des Geräts. Er öffnet die Oberfläche immer über 127.0.0.1 mit ?kiosk=1.
+export const isKiosk =
+  new URLSearchParams(location.search).has("kiosk") ||
+  /\bWPE\b/.test(navigator.userAgent) ||
+  location.hostname === "127.0.0.1" ||
+  location.hostname === "localhost";
 
 export function klog(msg: string) {
   if (!isKiosk) return;

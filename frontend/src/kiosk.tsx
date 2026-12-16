@@ -33,8 +33,21 @@ function onDevice(u: string): boolean {
   }
 }
 
+// Direkt öffnen, ohne Link: im Kiosk sind „Öffnen“-Knöpfe keine Links, damit der Browser die Seite nie selbst öffnen kann.
+let openFn: ((u: string) => void) | null = null;
+export function openInKiosk(u: string) {
+  klog(`Fenster öffnet: ${u}`);
+  if (openFn) openFn(u);
+}
+
 export function KioskLinks() {
   const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    openFn = setUrl;
+    return () => {
+      openFn = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isKiosk) return;
@@ -43,6 +56,7 @@ export function KioskLinks() {
       if (!a || !leavesUi(a)) return;
       e.preventDefault();
       e.stopPropagation();
+      klog(`Link abgefangen: ${a.href}`);
       setUrl(a.href);
     };
     document.addEventListener("click", onClick, true);
