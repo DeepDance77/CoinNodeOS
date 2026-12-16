@@ -115,3 +115,20 @@ def test_nmminer(monkeypatch):
     assert d["hostname"] == "NMMiner-ABCD" and d["hashrate"] == 2.45e9 and d["temp"] == 42.5 and d["power"] is None
     assert d["shares_accepted"] == 42 and d["stratum"] == "192.168.1.2:9881" and d["best_diff"] == "1.23M"
     assert calls == ["http://10.0.0.9/api/system/info"]                     # kein zusätzlicher Aufruf
+
+
+def test_auto_update(monkeypatch):
+    import time as _t
+    from coinnoded import updates as U, jobs
+    started = []
+    monkeypatch.setattr(jobs, "start", lambda kind, target, fn: started.append((kind, target)) or {})
+    monkeypatch.setattr(U, "check", lambda force=False: {"update_available": True, "managed": True, "latest": "9.9.9"})
+    U._state.pop("auto_tried", None)
+    night = _t.mktime((2026, 12, 16, 3, 30, 0, 0, 0, -1))
+    day = _t.mktime((2026, 12, 16, 14, 0, 0, 0, 0, -1))
+    U.set_auto(False)
+    assert U.auto_once(night) is None and started == []                  # ab Werk aus
+    U.set_auto(True)
+    assert U.auto_once(day) is None                                       # nur nachts
+    assert U.auto_once(night) == "9.9.9" and started == [("os-update", "os")]
+    assert U.auto_once(night + 600) is None                               # nur einmal pro Nacht

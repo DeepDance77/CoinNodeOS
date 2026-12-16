@@ -521,6 +521,16 @@ def updates_os_install(body: VersionIn):
     return _job("os-update", "os", lambda log: updates.install(body.version, log))
 
 
+class AutoIn(BaseModel):
+    on: bool
+
+
+@app.put("/api/updates/auto")
+def updates_auto(body: AutoIn):
+    updates.set_auto(body.on)
+    return {"auto": body.on}
+
+
 @app.get("/api/updates/result")
 def updates_result():
     """Letztes Update seit dem Start (für die Frage „neu laden oder neu starten?“). running = laufende Version."""

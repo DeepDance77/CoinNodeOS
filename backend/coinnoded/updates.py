@@ -92,6 +92,7 @@ def check(force: bool = False) -> dict:
             "checked": int(_state["checked"]),
             "error": _state["error"],
             "managed": (BASE / "current").is_symlink(),
+            "auto": bool(config.load().get("auto_update", False)),
         }
 
 
@@ -308,6 +309,33 @@ def summary() -> dict:
             "count": int(os_["update_available"]) + len(apps)}
 
 
+AUTO_HOURS = (3, 4)          # nachts zwischen 3 und 5 Uhr (Ortszeit des Geräts)
+
+
+def set_auto(on: bool) -> None:
+    config.update(lambda d: d.__setitem__("auto_update", bool(on)))
+
+
+def auto_once(now: float | None = None) -> str | None:
+    """Automatisches Update (nur wenn eingeschaltet): einmal pro Nacht die neueste CoinNodeOS-Version installieren.
+    Nur CoinNodeOS selbst, keine Apps und keine Systempakete. Die Apps laufen dabei weiter. Gibt die Version zurück."""
+    from . import jobs
+    now = time.time() if now is None else now
+    if not config.load().get("auto_update"):
+        return None
+    if time.localtime(now).tm_hour not in AUTO_HOURS or now - _state.get("auto_tried", 0) < 12 * 3600:
+        return None
+    st = check(force=True)
+    if not st["update_available"] or not st["managed"] or not st["latest"]:
+        return None
+    _state["auto_tried"] = now
+    try:
+        jobs.start("os-update", "os", lambda log: install(st["latest"], log))
+    except jobs.Busy:
+        return None
+    return st["latest"]
+
+
 def start_background() -> None:
     """Prüft alle 6 Stunden auf Updates (Stores, CoinNodeOS) und einmal am Tag die Debian-Pakete. Installiert nichts."""
     def loop():
@@ -322,3 +350,12 @@ def start_background() -> None:
                 pass
             time.sleep(CHECK_EVERY)
     threading.Thread(target=loop, name="update-check", daemon=True).start()
+
+    def auto_loop():
+        while True:
+            time.sleep(1800)
+            try:
+                auto_once()
+            except Exception:  # noqa: BLE001
+                pass
+    threading.Thread(target=auto_loop, name="update-auto", daemon=True).start()

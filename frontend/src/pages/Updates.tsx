@@ -1,13 +1,13 @@
 import { askThen } from "../ask";
 import { useEffect, useState } from "react";
-import { get, post, UpdateSummary } from "../api";
+import { get, post, put, UpdateSummary } from "../api";
 import { locale, T } from "../i18n";
 import { useJobs } from "../jobs";
 import { JobProgress } from "./parts";
 import { useRebootPending } from "../updateDone";
 
 type Release = { version: string; published: string | null; prerelease: boolean; notes: string; url: string };
-type OsState = { current: string; latest: string | null; update_available: boolean; releases: Release[]; local: string[]; checked: number; error: string | null; managed: boolean };
+type OsState = { current: string; latest: string | null; update_available: boolean; releases: Release[]; local: string[]; checked: number; error: string | null; managed: boolean; auto?: boolean };
 type Pk = { upgradable: string[]; checked: number };
 
 const cmp = (a: string, b: string) => {
@@ -77,7 +77,9 @@ export function Updates({ onChange }: { onChange: () => void }) {
         <div>
           <h1>Updates</h1>
           <p className="muted">
-            {T("CoinNodeOS sucht alle 6 Stunden nach Updates und fragt vor jeder Installation.", "CoinNodeOS checks for updates every 6 hours and asks before installing anything.")}
+            {os?.auto
+              ? T("CoinNodeOS sucht alle 6 Stunden nach Updates und installiert neue CoinNodeOS-Versionen nachts selbst. Apps und Systempakete installierst du selbst.", "CoinNodeOS checks for updates every 6 hours and installs new CoinNodeOS versions by itself at night. You install apps and system packages yourself.")
+              : T("CoinNodeOS sucht alle 6 Stunden nach Updates und fragt vor jeder Installation.", "CoinNodeOS checks for updates every 6 hours and asks before installing anything.")}
           </p>
         </div>
         <button type="button" className="btn" disabled={checking} onClick={checkNow}>
@@ -88,6 +90,26 @@ export function Updates({ onChange }: { onChange: () => void }) {
 
       <section className="card stack-sm">
         <h2>CoinNodeOS</h2>
+        {os && os.managed && (
+          <label className="auto-row">
+            <input
+              type="checkbox"
+              checked={!!os.auto}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setOs({ ...os, auto: on });
+                put("/api/updates/auto", { on }).catch((x) => setErr((x as Error).message));
+              }}
+            />
+            <span>
+              <b>{T("Automatisch aktualisieren", "Update automatically")}</b>
+              <br />
+              <span className="muted small">
+                {T("Installiert neue CoinNodeOS-Versionen nachts zwischen 3 und 5 Uhr. Apps und Nodes laufen dabei weiter. Muss das Gerät danach neu starten, siehst du hier einen Hinweis.", "Installs new CoinNodeOS versions at night between 3 and 5 am. Apps and nodes keep running. If the device needs a restart afterwards, you see a notice here.")}
+              </span>
+            </span>
+          </label>
+        )}
         {os && (
           <>
             <p>

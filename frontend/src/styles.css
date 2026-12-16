@@ -248,3 +248,5 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .ask-back { z-index: 120; }
 .kiosk-away { flex: 1; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; }
 .kiosk-away .mono { font-size: 18px; word-break: break-all; color: var(--text); }
+.auto-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; }
+.auto-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: #8b6dff; }
