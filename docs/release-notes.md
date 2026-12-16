@@ -1,5 +1,9 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.15**
+- **Kiosk (Monitor am Gerät):** Knöpfe mit Sicherheitsfrage taten dort nichts, z. B. „Version installieren“ und die App-Updates auf der Seite Updates, „Neu starten“, „Entfernen“ und „Backup löschen“. Der Kiosk-Browser zeigt keine Browser-Dialoge an. Jetzt fragt CoinNodeOS mit einem eigenen Fenster nach, überall.
+- **Links ins Internet** (z. B. „Auf GitHub ansehen“) öffnen im Kiosk keine fremde Seite mehr, die man nicht schließen kann. Stattdessen steht dort die Adresse zum Öffnen am Handy oder PC, mit „Zurück zu CoinNodeOS“. Apps auf dem Gerät öffnen weiter im Fenster mit ✕.
+
 **Neu in 0.4.14**
 - **NMMiner** wird erkannt: Name, Hashrate, Temperatur, Shares und beste Difficulty direkt vom Gerät. Die Leistung in Watt meldet der NMMiner nicht.
 - **Backup auf USB-Stick:** Der Fortschritt zeigt jetzt, was wirklich auf dem Laufwerk ist. Bisher stand er schnell bei 100 % und hing dann lange. Während der Sicherung steht „Laufwerk nicht abziehen!“, danach eine grüne Meldung „Backup fertig“ mit dem Knopf „Sicher auswerfen“. Die Meldung bleibt auch nach dem Neuladen der Seite sichtbar.

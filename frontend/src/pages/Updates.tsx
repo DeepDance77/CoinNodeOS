@@ -1,3 +1,4 @@
+import { askThen } from "../ask";
 import { useEffect, useState } from "react";
 import { get, post, UpdateSummary } from "../api";
 import { locale, T } from "../i18n";
@@ -51,7 +52,7 @@ export function Updates({ onChange }: { onChange: () => void }) {
     const text = older
       ? T(`Zurück auf Version ${v}? CoinNodeOS startet danach neu. Deine Apps und Daten bleiben.`, `Go back to version ${v}? CoinNodeOS restarts afterwards. Your apps and data stay.`)
       : T(`Version ${v} installieren? Danach fragt CoinNodeOS, ob die Oberfläche neu geladen oder das Gerät neu gestartet werden muss. Deine Apps und Nodes laufen weiter.`, `Install version ${v}? Afterwards CoinNodeOS asks whether to reload the interface or restart the device. Your apps and nodes keep running.`);
-    if (confirm(text)) run("/api/updates/os", { version: v });
+    askThen(text, () => run("/api/updates/os", { version: v }));
   }
 
   return (
@@ -64,8 +65,7 @@ export function Updates({ onChange }: { onChange: () => void }) {
               type="button"
               className="btn small primary"
               onClick={() =>
-                confirm(T("Gerät jetzt neu starten? Die Apps werden sauber beendet und danach wieder gestartet.", "Restart the device now? The apps are shut down cleanly and started again afterwards.")) &&
-                post("/api/system/reboot").catch(() => {}).then(() => setRebootMsg(T("Startet neu. Lade die Seite in 1 bis 3 Minuten neu.", "Restarting. Reload the page in 1 to 3 minutes.")))
+                askThen(T("Gerät jetzt neu starten? Die Apps werden sauber beendet und danach wieder gestartet.", "Restart the device now? The apps are shut down cleanly and started again afterwards."), () => post("/api/system/reboot").catch(() => {}).then(() => setRebootMsg(T("Startet neu. Lade die Seite in 1 bis 3 Minuten neu.", "Restarting. Reload the page in 1 to 3 minutes."))))
               }
             >
               {T("Jetzt neu starten", "Restart now")}
@@ -159,7 +159,7 @@ export function Updates({ onChange }: { onChange: () => void }) {
                   type="button"
                   className="btn small primary"
                   disabled={!!job}
-                  onClick={() => confirm(T(`${a.name} auf ${a.available} aktualisieren? Die App startet dabei neu, ihre Daten bleiben.`, `Update ${a.name} to ${a.available}? The app restarts, its data stays.`)) && run(`/api/apps/${a.id}/install`)}
+                  onClick={() => askThen(T(`${a.name} auf ${a.available} aktualisieren? Die App startet dabei neu, ihre Daten bleiben.`, `Update ${a.name} to ${a.available}? The app restarts, its data stays.`), () => run(`/api/apps/${a.id}/install`))}
                 >
                   {job ? T("Aktualisiert …", "Updating …") : T("Aktualisieren", "Update")}
                 </button>
@@ -190,7 +190,7 @@ export function Updates({ onChange }: { onChange: () => void }) {
               type="button"
               className="btn primary"
               disabled={!!osJob}
-              onClick={() => confirm(T("Systempakete jetzt aktualisieren? Docker kann dabei neu starten, die Nodes sind dann kurz weg.", "Update system packages now? Docker may restart, the nodes are briefly unavailable.")) && run("/api/updates/packages")}
+              onClick={() => askThen(T("Systempakete jetzt aktualisieren? Docker kann dabei neu starten, die Nodes sind dann kurz weg.", "Update system packages now? Docker may restart, the nodes are briefly unavailable."), () => run("/api/updates/packages"))}
             >
               {T("Pakete aktualisieren", "Update packages")}
             </button>

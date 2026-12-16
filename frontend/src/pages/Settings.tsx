@@ -1,3 +1,4 @@
+import { ask, askThen } from "../ask";
 import { PasswordInput } from "./parts";
 import { FormEvent, useEffect, useState } from "react";
 import { del, get, post } from "../api";
@@ -32,7 +33,7 @@ export function Settings({ version, onLogout }: { version: string; onLogout: () 
       action === "reboot"
         ? T("Gerät jetzt neu starten? Die Apps werden sauber beendet und danach wieder gestartet.", "Restart the device now? The apps are shut down cleanly and started again afterwards.")
         : T("Gerät jetzt ausschalten? Danach musst du den Strom kurz trennen, um es wieder einzuschalten.", "Shut the device down now? To turn it on again, briefly disconnect power.");
-    if (!confirm(text)) return;
+    if (!(await ask(text, { danger: action === "shutdown" }))) return;
     await post(`/api/system/${action}`).catch(() => {});
     setPower(action === "reboot" ? T("Startet neu. Lade die Seite in etwa 2 Minuten neu.", "Restarting. Reload the page in about 2 minutes.") : T("Wird ausgeschaltet.", "Shutting down."));
   }
@@ -161,7 +162,7 @@ function SshSection() {
         {st?.keys.map((k) => (
           <li key={k.index}>
             <span className="small mono">{k.fingerprint}</span>
-            <button type="button" className="btn small danger" onClick={() => confirm(T("Schlüssel entfernen?", "Remove key?")) && act(() => del(`/api/ssh/keys/${k.index}`))}>
+            <button type="button" className="btn small danger" onClick={() => askThen(T("Schlüssel entfernen?", "Remove key?"), () => act(() => del(`/api/ssh/keys/${k.index}`)))}>
               {T("Entfernen", "Remove")}
             </button>
           </li>

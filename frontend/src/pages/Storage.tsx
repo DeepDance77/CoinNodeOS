@@ -1,3 +1,4 @@
+import { askThen } from "../ask";
 import { useEffect, useState } from "react";
 import { del, fmtBytes, get, InstalledApp, post } from "../api";
 import { useJobs } from "../jobs";
@@ -68,8 +69,7 @@ function LeftoversCard() {
                   className="btn small danger"
                   disabled={!!job}
                   onClick={() =>
-                    confirm(T(`Daten von ${f.name} endgültig löschen${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? Installierst du die App neu, muss eine Node von vorn synchronisieren.`, `Permanently delete the data of ${f.name}${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? If you reinstall the app, a node has to sync from scratch.`)) &&
-                    run("/api/storage/leftovers/delete", { path: f.path })
+                    askThen(T(`Daten von ${f.name} endgültig löschen${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? Installierst du die App neu, muss eine Node von vorn synchronisieren.`, `Permanently delete the data of ${f.name}${f.size != null ? ` (${fmtBytes(f.size)})` : ""}? If you reinstall the app, a node has to sync from scratch.`), () => run("/api/storage/leftovers/delete", { path: f.path }))
                   }
                 >
                   {T("Löschen", "Delete")}
@@ -269,8 +269,8 @@ export function Storage() {
                     const v = e.target.value;
                     if (!v) return;
                     const target = v === "system" ? null : v;
-                    if (confirm(T(`Daten von ${a.name} nach „${nameOf(target)}“ verschieben? Die App wird dafür gestoppt. Bei einer großen Blockchain dauert das lange.`, `Move data of ${a.name} to "${nameOf(target)}"? The app is stopped for this. With a large blockchain this takes a long time.`)))
-                      run(`/api/apps/${a.id}/move`, { uuid: target });
+                    askThen(T(`Daten von ${a.name} nach „${nameOf(target)}“ verschieben? Die App wird dafür gestoppt. Bei einer großen Blockchain dauert das lange.`, `Move data of ${a.name} to "${nameOf(target)}"? The app is stopped for this. With a large blockchain this takes a long time.`), () =>
+                      run(`/api/apps/${a.id}/move`, { uuid: target }));
                   }}
                 >
                   <option value="">{T("Verschieben nach …", "Move to …")}</option>
@@ -367,11 +367,11 @@ export function Storage() {
                     className="btn small primary"
                     disabled={installed || !b.complete || !!job}
                     title={installed ? T("Diese App ist hier schon installiert", "This app is already installed here") : undefined}
-                    onClick={() => confirm(T(`${b.app_name} aus diesem Backup wiederherstellen?`, `Restore ${b.app_name} from this backup?`)) && run("/api/backups/restore", { uuid: b.drive, name: b.name })}
+                    onClick={() => askThen(T(`${b.app_name} aus diesem Backup wiederherstellen?`, `Restore ${b.app_name} from this backup?`), () => run("/api/backups/restore", { uuid: b.drive, name: b.name }))}
                   >
                     {T("Wiederherstellen", "Restore")}
                   </button>
-                  <button type="button" className="btn small danger" disabled={!!job} onClick={() => confirm(T(`Backup ${b.name} löschen?`, `Delete backup ${b.name}?`)) && act(() => del(`/api/backups/${b.drive}/${b.name}`))}>
+                  <button type="button" className="btn small danger" disabled={!!job} onClick={() => askThen(T(`Backup ${b.name} löschen?`, `Delete backup ${b.name}?`), () => act(() => del(`/api/backups/${b.drive}/${b.name}`)))}>
                     {T("Löschen", "Delete")}
                   </button>
                 </div>

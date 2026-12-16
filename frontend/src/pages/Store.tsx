@@ -1,3 +1,4 @@
+import { askThen } from "../ask";
 import { FormEvent, useEffect, useState } from "react";
 import { CatalogApp, del, get, Store as StoreT } from "../api";
 import { useJobs } from "../jobs";
@@ -92,7 +93,7 @@ export function Store() {
                 <span className="muted small"> · {s.url}{s.loaded ? ` · ${s.apps} Apps` : ""}</span>
               </div>
               {s.id && (
-                <button type="button" className="btn small" onClick={() => confirm(T(`Store „${s.name}“ entfernen? Installierte Apps laufen weiter.`, `Remove store "${s.name}"? Installed apps keep running.`)) && del(`/api/stores/${s.id}`).then(load)}>
+                <button type="button" className="btn small" onClick={() => askThen(T(`Store „${s.name}“ entfernen? Installierte Apps laufen weiter.`, `Remove store "${s.name}"? Installed apps keep running.`), () => del(`/api/stores/${s.id}`).then(load))}>
                   {T("Entfernen", "Remove")}
                 </button>
               )}

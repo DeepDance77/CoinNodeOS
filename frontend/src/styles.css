@@ -245,3 +245,6 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .leftovers .btn { white-space: nowrap; flex-shrink: 0; }
 .leftovers li > div { min-width: 0; overflow-wrap: anywhere; }
 .done-box { background: #12291f; border-color: #2f6b4f; color: #c9f5df; }
+.ask-back { z-index: 120; }
+.kiosk-away { flex: 1; display: grid; place-content: center; gap: 14px; padding: 24px; text-align: center; }
+.kiosk-away .mono { font-size: 18px; word-break: break-all; color: var(--text); }

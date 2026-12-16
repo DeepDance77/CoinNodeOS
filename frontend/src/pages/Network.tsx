@@ -1,3 +1,4 @@
+import { askThen } from "../ask";
 import { PasswordInput } from "./parts";
 import { FormEvent, useEffect, useState } from "react";
 import { del } from "../api";
@@ -91,7 +92,7 @@ export function Network() {
               </button>
             )}
             {connected && (
-              <button type="button" className="btn danger" disabled={busy} onClick={() => confirm(T("Von Tailscale abmelden? Der Fernzugriff ist dann weg.", "Log out of Tailscale? Remote access will be gone.")) && act("/api/tailscale/logout")}>
+              <button type="button" className="btn danger" disabled={busy} onClick={() => askThen(T("Von Tailscale abmelden? Der Fernzugriff ist dann weg.", "Log out of Tailscale? Remote access will be gone."), () => act("/api/tailscale/logout"))}>
                 {T("Abmelden", "Log out")}
               </button>
             )}
@@ -251,7 +252,7 @@ function WifiSection() {
               {st.saved?.map((name) => (
                 <li key={name}>
                   <span>{name}</span>
-                  <button type="button" className="btn small danger" onClick={() => confirm(T(`„${name}“ vergessen?`, `Forget "${name}"?`)) && act("forget", () => del<WifiState>(`/api/wifi/saved/${encodeURIComponent(name)}`))}>
+                  <button type="button" className="btn small danger" onClick={() => askThen(T(`„${name}“ vergessen?`, `Forget "${name}"?`), () => act("forget", () => del<WifiState>(`/api/wifi/saved/${encodeURIComponent(name)}`)))}>
                     {T("Vergessen", "Forget")}
                   </button>
                 </li>

@@ -21,6 +21,18 @@ function leavesUi(a: HTMLAnchorElement): boolean {
   }
 }
 
+// Seiten aus dem Internet (GitHub, Wallets, …) verbieten meist das Einbetten. Im Fenster blieben sie leer oder,
+// schlimmer, der Kiosk-Browser verließe die Oberfläche. Darum zeigt der Kiosk nur Seiten auf dem Gerät selbst
+// (Apps auf anderen Ports) im Fenster; für alles andere steht dort die Adresse zum Öffnen am Handy oder PC.
+function onDevice(u: string): boolean {
+  try {
+    const h = new URL(u, location.href).hostname;
+    return h === location.hostname || h === "localhost" || h === "127.0.0.1" || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h.endsWith(".local");
+  } catch {
+    return false;
+  }
+}
+
 export function KioskLinks() {
   const [url, setUrl] = useState<string | null>(null);
 
@@ -66,18 +78,30 @@ export function KioskLinks() {
           ✕
         </button>
       </div>
-      <iframe
-        src={url}
-        title={url}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"
-        referrerPolicy="no-referrer"
-      />
-      <p className="kiosk-hint muted">
-        {T(
-          "Bleibt die Seite leer, lässt sie sich am Gerät nicht anzeigen. Öffne sie dann am Handy oder PC.",
-          "If the page stays empty, it cannot be shown on the device. Open it on your phone or PC instead.",
-        )}
-      </p>
+      {onDevice(url) ? (
+        <>
+          <iframe
+            src={url}
+            title={url}
+            sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"
+            referrerPolicy="no-referrer"
+          />
+          <p className="kiosk-hint muted">
+            {T(
+              "Bleibt die Seite leer, lässt sie sich am Gerät nicht anzeigen. Öffne sie dann am Handy oder PC.",
+              "If the page stays empty, it cannot be shown on the device. Open it on your phone or PC instead.",
+            )}
+          </p>
+        </>
+      ) : (
+        <div className="kiosk-away">
+          <p>{T("Diese Seite aus dem Internet lässt sich am Monitor des Geräts nicht anzeigen. Öffne sie am Handy oder PC:", "This internet page cannot be shown on the device's monitor. Open it on your phone or PC:")}</p>
+          <p className="mono">{url}</p>
+          <div>
+            <button type="button" className="btn primary" onClick={close}>{T("Zurück zu CoinNodeOS", "Back to CoinNodeOS")}</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

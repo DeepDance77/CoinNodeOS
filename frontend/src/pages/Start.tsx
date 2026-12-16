@@ -1,3 +1,4 @@
+import { ask as askDialog } from "../ask";
 import { useEffect, useState } from "react";
 import { Fleet, FleetMiner, fmtAgo, fmtBytes, fmtDiff, fmtHash, fmtUptime, get, InstalledApp, SystemInfo, Tailscale } from "../api";
 import { locale, T } from "../i18n";
@@ -238,8 +239,8 @@ function AppMore({ app, onClose }: { app: InstalledApp; onClose: () => void }) {
             <button
               type="button"
               className="btn small danger"
-              onClick={() => {
-                if (!confirm(T(`Alle Daten von ${app.name} endgültig löschen? Eine Node muss danach neu synchronisieren.`, `Permanently delete all data of ${app.name}? A node has to sync again afterwards.`))) return;
+              onClick={async () => {
+                if (!(await askDialog(T(`Alle Daten von ${app.name} endgültig löschen? Eine Node muss danach neu synchronisieren.`, `Permanently delete all data of ${app.name}? A node has to sync again afterwards.`), { danger: true }))) return;
                 run(`/api/apps/${app.id}/uninstall`, { remove_data: true });
                 onClose();
               }}
