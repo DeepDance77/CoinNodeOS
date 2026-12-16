@@ -40,8 +40,33 @@ export function openInKiosk(u: string) {
   if (openFn) openFn(u);
 }
 
+// Apps auf dem Gerät verbieten das Einbetten. Über die lokale Weiterleitung des Geräts (framer.py) geht es doch.
+async function frameSrc(u: string): Promise<string> {
+  try {
+    const x = new URL(u, location.href);
+    const local = ["127.0.0.1", "localhost", location.hostname].includes(x.hostname);
+    if (!local || !x.port || x.port === location.port) return u;
+    const r = await fetch("/api/kiosk/frame", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CNOS": "1" },
+      body: JSON.stringify({ port: Number(x.port) }),
+    });
+    if (!r.ok) return u;
+    const { port } = (await r.json()) as { port: number };
+    return `http://127.0.0.1:${port}${x.pathname}${x.search}${x.hash}`;
+  } catch {
+    return u;
+  }
+}
+
 export function KioskLinks() {
-  const [url, setUrl] = useState<string | null>(null);
+  const [url, setUrlRaw] = useState<string | null>(null);
+  const [src, setSrc] = useState<string | null>(null);
+  const setUrl = (u: string | null) => {
+    setUrlRaw(u);
+    setSrc(null);
+    if (u && onDevice(u)) void frameSrc(u).then((s) => setSrc(s));
+  };
   useEffect(() => {
     openFn = setUrl;
     return () => {
@@ -94,12 +119,12 @@ export function KioskLinks() {
       </div>
       {onDevice(url) ? (
         <>
-          <iframe
-            src={url}
+          {src && <iframe
+            src={src}
             title={url}
             sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-downloads"
             referrerPolicy="no-referrer"
-          />
+          />}
           <p className="kiosk-hint muted">
             {T(
               "Bleibt die Seite leer, lässt sie sich am Gerät nicht anzeigen. Öffne sie dann am Handy oder PC.",

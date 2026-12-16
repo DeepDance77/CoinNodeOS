@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.16**
+- **Apps im Kiosk-Fenster sichtbar:** Das Fenster blieb weiß, weil sich die Pool-Apps aus Sicherheitsgründen nicht in fremde Seiten einbetten lassen. Am Monitor reicht CoinNodeOS die App jetzt über eine kleine Weiterleitung durch (Port der App + 10000, nur auf 127.0.0.1 erreichbar, startet erst beim Öffnen). An den Apps selbst ändert sich nichts; am Handy oder PC öffnen sie wie bisher direkt.
+
 **Neu in 0.4.15**
 - **Kiosk (Monitor am Gerät):** Knöpfe mit Sicherheitsfrage taten dort nichts, z. B. „Version installieren“ und die App-Updates auf der Seite Updates, „Neu starten“, „Entfernen“ und „Backup löschen“. Der Kiosk-Browser zeigt keine Browser-Dialoge an. Jetzt fragt CoinNodeOS mit einem eigenen Fenster nach, überall.
 - **Links ins Internet** (z. B. „Auf GitHub ansehen“) öffnen im Kiosk keine fremde Seite mehr, die man nicht schließen kann. Stattdessen steht dort die Adresse zum Öffnen am Handy oder PC, mit „Zurück zu CoinNodeOS“. Apps auf dem Gerät öffnen weiter im Fenster mit ✕.

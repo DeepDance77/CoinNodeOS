@@ -12,7 +12,7 @@ from fastapi.responses import PlainTextResponse
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import VERSION, apps, auth, backup, cleanup, coins, config, console, diagnostics, jobs, kiosk, miners, ssh, storage, stores, system, tailscale, updates, wifi
+from . import VERSION, apps, auth, backup, cleanup, coins, framer, config, console, diagnostics, jobs, kiosk, miners, ssh, storage, stores, system, tailscale, updates, wifi
 from .i18n import LANG, L, pick
 from .run import run
 
@@ -603,6 +603,21 @@ _kiosk_log_times: list[float] = []
 
 class KioskLogIn(BaseModel):
     msg: str
+
+
+class FrameIn(BaseModel):
+    port: int
+
+
+@app.post("/api/kiosk/frame")
+async def kiosk_frame(body: FrameIn, request: Request):
+    """Nur für den Monitor am Gerät: App über die lokale Weiterleitung im Kiosk-Fenster zeigen (siehe framer.py)."""
+    if _client(request) not in ("127.0.0.1", "::1"):
+        raise HTTPException(403, "nur am Gerät")
+    ports = {r.get("port") for r in config.load()["installed"].values()}
+    if body.port not in ports:
+        raise HTTPException(404, L("Keine installierte App auf diesem Port.", "No installed app on this port."))
+    return {"port": await framer.ensure(body.port)}
 
 
 @app.post("/api/kiosk/log")
