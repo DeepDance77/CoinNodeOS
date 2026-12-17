@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.17**
+- Hinweis zu Marken Dritter und zur Unabhängigkeit (Hilfe, README, Lizenz): Umbrel/umbrelOS sind Marken der Umbrel, Inc., alle anderen Namen gehören ihren Inhabern und werden nur beschreibend genannt. CoinNodeOS ist ein kostenloses, nicht-kommerzielles Hobbyprojekt ohne Verbindung zu ihnen.
+
 **Neu in 0.4.16**
 - **Apps im Kiosk-Fenster sichtbar:** Das Fenster blieb weiß, weil sich die Pool-Apps aus Sicherheitsgründen nicht in fremde Seiten einbetten lassen. Am Monitor reicht CoinNodeOS die App jetzt über eine kleine Weiterleitung durch (Port der App + 10000, nur auf 127.0.0.1 erreichbar, startet erst beim Öffnen). An den Apps selbst ändert sich nichts; am Handy oder PC öffnen sie wie bisher direkt.
 

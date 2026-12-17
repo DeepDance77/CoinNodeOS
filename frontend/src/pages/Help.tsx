@@ -79,6 +79,12 @@ export function HelpSection() {
       {report && <pre className="log tall">{report}</pre>}
       <p className="hint">{T("Niemand vom Support fragt dich nach Passwörtern, Seeds oder privaten Schlüsseln. Wer das tut, ist ein Betrüger.", "Nobody from support will ever ask for passwords, seeds or private keys. Anyone who does is a scammer.")}{" "}
         {T(`Der einzige Admin im Discord heißt ${DISCORD_ADMIN}. Prüfe den Namen genau.`, `The only admin on Discord is ${DISCORD_ADMIN}. Check the name carefully.`)}</p>
+      <p className="muted small legal">
+        {T(
+          "CoinNodeOS ist ein privates, kostenloses Hobbyprojekt ohne kommerzielle Absicht. Umbrel und umbrelOS sind Marken der Umbrel, Inc.; 5tratumOS, Raspberry Pi, Bitcoin, Bitaxe, NerdQAxe und alle weiteren genannten Namen gehören ihren jeweiligen Inhabern und werden nur beschreibend genannt. CoinNodeOS ist unabhängig und steht in keiner Verbindung zu ihnen.",
+          "CoinNodeOS is a private, free, non-commercial hobby project. Umbrel and umbrelOS are trademarks of Umbrel, Inc.; 5tratumOS, Raspberry Pi, Bitcoin, Bitaxe, NerdQAxe and all other names mentioned belong to their respective owners and are used for descriptive purposes only. CoinNodeOS is independent and not affiliated with any of them.",
+        )}
+      </p>
     </section>
   );
 }

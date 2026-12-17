@@ -21,6 +21,16 @@ DEUTSCH
 5. CoinNodeOS wird ohne jede Gewährleistung bereitgestellt. Die Nutzung erfolgt auf eigene Gefahr, soweit das
    Gesetz das zulässt.
 
+6. CoinNodeOS ist ein privates, nicht-kommerzielles Hobbyprojekt und wird kostenlos angeboten. Es werden keine
+   Gebühren erhoben und keine Gewinne erzielt.
+
+7. Marken Dritter: Umbrel und umbrelOS sind Marken der Umbrel, Inc. 5tratumOS, Raspberry Pi, Debian, Linux, Docker,
+   Tailscale, Bitcoin, Bitaxe, NerdQAxe, NMMiner, Harlo OS sowie alle weiteren genannten Namen von Produkten, Coins
+   und Projekten gehören ihren jeweiligen Inhabern. Sie werden nur genannt, um zu beschreiben, womit CoinNodeOS
+   zusammenarbeitet (z. B. „Apps im gleichen Format wie umbrelOS und 5tratumOS“). CoinNodeOS ist ein unabhängiges
+   Projekt. Es steht in keiner Verbindung zu diesen Inhabern und wird von ihnen weder unterstützt noch geprüft.
+   Logos Dritter werden nicht verwendet.
+
 ENGLISH
 
 1. You may only download the official CoinNodeOS images published at
@@ -38,3 +48,12 @@ ENGLISH
    libraries used) are subject to their own licenses. This license does not restrict rights to them.
 
 5. CoinNodeOS is provided without any warranty. Use it at your own risk, to the extent permitted by law.
+
+6. CoinNodeOS is a private, non-commercial hobby project offered free of charge. No fees are charged and no profit
+   is made.
+
+7. Third-party trademarks: Umbrel and umbrelOS are trademarks of Umbrel, Inc. 5tratumOS, Raspberry Pi, Debian,
+   Linux, Docker, Tailscale, Bitcoin, Bitaxe, NerdQAxe, NMMiner, Harlo OS and all other product, coin and project
+   names mentioned belong to their respective owners. They are mentioned only to describe what CoinNodeOS works
+   with (e.g. "apps in the same format as umbrelOS and 5tratumOS"). CoinNodeOS is an independent project. It is not
+   affiliated with, endorsed or reviewed by these owners. No third-party logos are used.

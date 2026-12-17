@@ -5,7 +5,7 @@
 Ein schlankes Linux-System für Coin-Nodes, gemacht für den **Raspberry Pi 5 (8 GB)** und normale **PCs**. Es ist eine reine Weboberfläche:
 
 - Flotten-Übersicht: Gesamt-Hashrate und jeder Miner (Hashrate, Temperatur, Leistung, Shares, beste Difficulty) aus den Pool-Apps und von Bitaxe/NerdQAxe
-- Apps und Nodes aus App-Stores installieren (Umbrel-Format, z. B. der [DeepDance Solo Pools Store](https://github.com/DeepDance77/deepdance-solo-pools-store))
+- Apps und Nodes aus App-Stores installieren (im gleichen Format wie umbrelOS, z. B. der [DeepDance Solo Pools Store](https://github.com/DeepDance77/deepdance-solo-pools-store))
 - Auslastung sehen: CPU, RAM, Temperatur, Drosselung und Unterspannung beim Pi, Speicher, Netzwerk, RAM pro App
 - Externe Laufwerke einbinden (USB-Stick, USB-SSD, Festplatte) und Node-Daten darauf auslagern
 - Node-Backup auf einen Stick und Wiederherstellung auf einem anderen CoinNodeOS, ohne neu zu synchronisieren
@@ -114,6 +114,12 @@ Images entstehen in GitHub Actions bei einem Tag `v*` (Version in `VERSION` muss
 ## Lizenz
 
 Alle Rechte vorbehalten. Du darfst die offiziellen Images herunterladen und auf deinen eigenen Geräten benutzen. Kopieren, Verändern, Nachbauen und Weitergeben sind ohne Zustimmung nicht erlaubt. Details in [LICENSE](LICENSE). Bestandteile von Dritten (Debian, Linux, Docker, Tailscale usw.) stehen unter ihren eigenen Lizenzen.
+
+## Marken und Unabhängigkeit
+
+CoinNodeOS ist ein privates, kostenloses Hobbyprojekt ohne kommerzielle Absicht. Umbrel und umbrelOS sind Marken der Umbrel, Inc.; 5tratumOS, Raspberry Pi, Debian, Docker, Tailscale, Bitcoin, Bitaxe, NerdQAxe, NMMiner, Harlo OS und alle weiteren genannten Namen gehören ihren jeweiligen Inhabern. Sie werden nur beschreibend genannt, etwa um zu sagen, dass die Apps im selben Format vorliegen. CoinNodeOS ist unabhängig und steht in keiner Verbindung zu diesen Inhabern; es wird von ihnen weder unterstützt noch geprüft. Logos Dritter werden nicht verwendet.
+
+*Trademarks: Umbrel and umbrelOS are trademarks of Umbrel, Inc. All other names belong to their respective owners and are used for descriptive purposes only. CoinNodeOS is an independent, free, non-commercial hobby project and is not affiliated with or endorsed by any of them.*
 
 ## Getestet und nicht getestet
 
