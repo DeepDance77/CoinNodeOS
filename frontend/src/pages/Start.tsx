@@ -60,14 +60,46 @@ export function Start() {
   const ts = usePoll<Tailscale>("/api/tailscale", 60000);
   const [open, setOpen] = useState<string | null>(null);
 
-  const allOk = apps?.every((a) => a.status === "running") ?? true;
+  // Überschrift: Gestoppte Apps sind kein Fehler. „Braucht Aufmerksamkeit“ nur bei echten Problemen.
+  const PROBLEM = ["partial", "restarting", "drive_missing", "unknown"];
+  const running = apps?.filter((a) => a.status === "running").length ?? 0;
+  const starting = apps?.filter((a) => a.status === "starting").length ?? 0;
+  const paused = apps?.filter((a) => a.status === "stopped").length ?? 0;
+  const problems = apps?.filter((a) => PROBLEM.includes(a.status)) ?? [];
+  const PROBLEM_TEXT: Record<string, [string, string]> = {
+    partial: ["läuft nur teilweise", "only partly running"],
+    restarting: ["startet ständig neu", "keeps restarting"],
+    drive_missing: ["Laufwerk fehlt", "drive missing"],
+    unknown: ["Zustand unbekannt", "state unknown"],
+  };
+  const headline = !apps
+    ? T("Einen Moment …", "One moment …")
+    : problems.length === 1
+      ? T("1 App braucht Aufmerksamkeit.", "1 app needs attention.")
+      : problems.length > 1
+        ? T(`${problems.length} Apps brauchen Aufmerksamkeit.`, `${problems.length} apps need attention.`)
+        : apps.length === 0
+          ? T("Bereit für deine erste App.", "Ready for your first app.")
+          : starting > 0
+            ? T("Apps starten …", "Apps are starting …")
+            : running === apps.length
+              ? T("Alles läuft.", "Everything is running.")
+              : T("Alles in Ordnung.", "All good.");
+  const subline = !apps || apps.length === 0
+    ? ""
+    : problems.length > 0
+      ? problems.map((a) => `${a.name}: ${T(...(PROBLEM_TEXT[a.status] ?? ["Problem", "problem"]))}`).join(" · ")
+      : paused > 0
+        ? T(`${running} von ${apps.length} Apps laufen · ${paused} pausiert`, `${running} of ${apps.length} apps running · ${paused} paused`)
+        : "";
   const host = location.hostname;
 
   return (
     <div className="stack">
       <section className="hero">
         <div>
-          <h1>{!apps ? T("Einen Moment …", "One moment …") : allOk ? T("Alles läuft.", "Everything is running.") : T("Nicht alles läuft.", "Not everything is running.")}</h1>
+          <h1>{headline}</h1>
+          {subline && <p className={problems.length ? "warn-line" : "muted"}>{subline}</p>}
           <p className="muted">{sys ? `${sys.model} · ${fmtBytes(sys.memory.total)} RAM · CoinNodeOS ${sys.version} · ${T("seit", "up")} ${fmtUptime(sys.uptime_s)}` : " "}</p>
         </div>
         <div className="chips">
