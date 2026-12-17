@@ -2,7 +2,7 @@
 
 # CoinNodeOS
 
-Ein schlankes Linux-System für Coin-Nodes, gemacht für den **Raspberry Pi 5 (8 GB)** und normale **PCs**. Es ist eine reine Weboberfläche:
+Ein schlankes Linux-System für Coin-Nodes, gemacht für den **Raspberry Pi 5 (8 GB)** und normale **PCs**. CoinNodeOS ist das Zuhause der **DeepDance Solo Pools**: genau auf diese Apps abgestimmt, mit Flotten-Übersicht, Difficulty-Vergleich und Block-Hinweis, die direkt mit den Pools zusammenarbeiten. Es ist eine reine Weboberfläche:
 
 - Flotten-Übersicht: Gesamt-Hashrate und jeder Miner (Hashrate, Temperatur, Leistung, Shares, beste Difficulty) aus den Pool-Apps und von Bitaxe/NerdQAxe
 - Apps und Nodes aus App-Stores installieren (im gleichen Format wie umbrelOS, z. B. der [DeepDance Solo Pools Store](https://github.com/DeepDance77/deepdance-solo-pools-store))
