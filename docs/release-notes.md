@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.18**
+- Neue Node **Fractal Bitcoin (FB)** aus dem DeepDance Solo Pools Store: erscheint im Reiter Difficulty (Difficulty, Belohnung, Preis über CoinGecko, Stromkosten), beim Hinweis „Neuer Block gefunden!“ und im Reiter Wallet (offizielle Seite fractalbitcoin.io und UniSat Wallet, mit Hinweis, dass Fractal-Adressen wie Bitcoin-Adressen aussehen).
+
 **Neu in 0.4.17**
 - Startseite: Statt „Nicht alles läuft.“ steht dort jetzt „Alles in Ordnung.“ mit „3 von 5 Apps laufen · 2 pausiert“, wenn Apps nur gestoppt sind. „1 App braucht Aufmerksamkeit.“ erscheint nur noch bei echten Problemen (läuft nur teilweise, startet ständig neu, Laufwerk fehlt), mit Namen der App.
 - Hinweis zu Marken Dritter und zur Unabhängigkeit (Hilfe, README, Lizenz): Umbrel/umbrelOS sind Marken der Umbrel, Inc., alle anderen Namen gehören ihren Inhabern und werden nur beschreibend genannt. CoinNodeOS ist ein kostenloses, nicht-kommerzielles Hobbyprojekt ohne Verbindung zu ihnen.

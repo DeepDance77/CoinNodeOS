@@ -51,6 +51,14 @@ const COINS: Coin[] = [
     note: ["Achtung: Ein älteres, anderes „Bitcoin Silver“ (2018) ist nicht dieser Coin. Deine App nutzt Bitcoin Silver Core von github.com/bitcoin-silver.", "Careful: an older, different “Bitcoin Silver” (2018) is not this coin. Your app uses Bitcoin Silver Core from github.com/bitcoin-silver."],
   },
   {
+    app: "ppc-solo-fractalbitcoin", symbol: "FB", name: "Fractal Bitcoin",
+    links: [
+      { label: ["Offizielle Seite", "Official site"], url: "https://fractalbitcoin.io", kind: "list" },
+      { label: ["UniSat Wallet (Browser & Handy)", "UniSat Wallet (browser & phone)"], url: "https://fractal.unisat.io/download", kind: "web" },
+    ],
+    note: ["Achtung: Fractal-Adressen sehen genauso aus wie Bitcoin-Adressen (1…, 3…, bc1q…). Nimm eine Adresse aus einer Wallet, die Fractal Bitcoin unterstützt, z. B. UniSat im Fractal-Modus.", "Careful: Fractal addresses look exactly like Bitcoin addresses (1…, 3…, bc1q…). Use an address from a wallet that supports Fractal Bitcoin, e.g. UniSat in Fractal mode."],
+  },
+  {
     app: "ppc-solo-bch2", symbol: "BCH2", name: "Bitcoin Cash II",
     links: [
       { label: ["Wallet-Downloads", "Wallet downloads"], url: "https://bch2.org/download", kind: "list" },

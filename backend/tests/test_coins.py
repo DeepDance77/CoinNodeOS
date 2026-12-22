@@ -16,6 +16,9 @@ def test_parse_node_variants():
     r = coins.parse_node({"state": "syncing", "difficulty_tip": 9.0, "next_reward_xec": "3125000",
                           "next_target": format(coins.DIFF1 // 4, "x")}, xec)
     assert r["reward"] == 3125000 and abs(r["difficulty"] - 4) < 1e-9 and r["difficulty_source"] == "template" and not r["synced"]
+    fb = coins.COINS["ppc-solo-fractalbitcoin"]          # Fractal-Pool nennt seine Felder „…_btc“: Einheiten zählen
+    r = coins.parse_node({"state": "synced", "difficulty_pow": 5.0, "pow_reward_btc": "999", "pow_reward_units": 625_000_000}, fb)
+    assert r["reward"] == 6.25 and fb["gecko"] == "fractal-bitcoin"
 
 
 def test_overview_with_fake_pool_and_prices(tmp_path, monkeypatch):
