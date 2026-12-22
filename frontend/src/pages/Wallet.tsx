@@ -59,6 +59,14 @@ const COINS: Coin[] = [
     note: ["Achtung: Fractal-Adressen sehen genauso aus wie Bitcoin-Adressen (1…, 3…, bc1q…). Nimm eine Adresse aus einer Wallet, die Fractal Bitcoin unterstützt, z. B. UniSat im Fractal-Modus.", "Careful: Fractal addresses look exactly like Bitcoin addresses (1…, 3…, bc1q…). Use an address from a wallet that supports Fractal Bitcoin, e.g. UniSat in Fractal mode."],
   },
   {
+    app: "ppc-solo-cheetahcoin", symbol: "CHTA", name: "Cheetahcoin",
+    links: [
+      { label: ["Offizielle Seite", "Official site"], url: "https://www.cheetahcoin.org", kind: "list" },
+      { label: ["Cheetahcoin Core (GitHub)", "Cheetahcoin Core (GitHub)"], url: "https://github.com/ShorelineCrypto/Cheetahcoin/releases", kind: "desktop" },
+    ],
+    note: ["Kleines Community-Projekt mit wenig Handel. Wallets nur von cheetahcoin.org oder github.com/ShorelineCrypto laden.", "Small community project with little trading. Only download wallets from cheetahcoin.org or github.com/ShorelineCrypto."],
+  },
+  {
     app: "ppc-solo-bch2", symbol: "BCH2", name: "Bitcoin Cash II",
     links: [
       { label: ["Wallet-Downloads", "Wallet downloads"], url: "https://bch2.org/download", kind: "list" },
