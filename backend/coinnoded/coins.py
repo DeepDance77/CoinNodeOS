@@ -26,6 +26,7 @@ COINS: dict[str, dict] = {
     "ppc-solo-bitcoinsilver": {"symbol": "BTCS", "name": "Bitcoin Silver", "gecko": "bitcoin-silver-2", "decimals": 8},
     "ppc-solo-fractalbitcoin": {"symbol": "FB", "name": "Fractal Bitcoin", "gecko": "fractal-bitcoin", "decimals": 8},
     "ppc-solo-cheetahcoin": {"symbol": "CHTA", "name": "Cheetahcoin", "gecko": "cheetahcoin", "decimals": 8},
+    "ppc-solo-emark": {"symbol": "DEM", "name": "Deutsche eMark", "gecko": "deutsche-emark", "decimals": 6},
     "ppc-solo-bch2": {"symbol": "BCH2", "name": "Bitcoin Cash II", "gecko": "bitcoin-cash-ii", "decimals": 8},
 }
 

@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.19**
+- Vorbereitet für die neue Node **Deutsche eMark (DEM)** (App `ppc-solo-emark`, Dashboard-Port 8793): erscheint im Reiter Difficulty (Difficulty, Belohnung, Preis über CoinGecko, Stromkosten), beim Hinweis „Neuer Block gefunden!“ und im Reiter Wallet (eMark-Wallet und Quellcode auf github.com/emarkproject). Sichtbar, sobald die App im Store ist und installiert wird.
+
 **Neu in 0.4.18**
 - Neue Nodes **Fractal Bitcoin (FB)** und **Cheetahcoin (CHTA)** aus dem DeepDance Solo Pools Store: erscheinen im Reiter Difficulty (Difficulty, Belohnung, Preis über CoinGecko, Stromkosten), beim Hinweis „Neuer Block gefunden!“ und im Reiter Wallet (Fractal: offizielle Seite fractalbitcoin.io und UniSat Wallet, mit Hinweis, dass Fractal-Adressen wie Bitcoin-Adressen aussehen; Cheetahcoin: cheetahcoin.org und Cheetahcoin Core auf GitHub).
 

@@ -22,6 +22,9 @@ def test_parse_node_variants():
     chta = coins.COINS["ppc-solo-cheetahcoin"]
     r = coins.parse_node({"state": "synced", "difficulty_pow": 5.0, "next_reward_chta": "50000"}, chta)
     assert r["reward"] == 50000 and chta["gecko"] == "cheetahcoin"
+    dem = coins.COINS["ppc-solo-emark"]                  # eMark: 1 DEM = 1.000.000 Einheiten (wie Peercoin)
+    r = coins.parse_node({"state": "synced", "difficulty_pow": 5.0, "pow_reward_units": 2_500_000}, dem)
+    assert r["reward"] == 2.5 and dem["gecko"] == "deutsche-emark"
 
 
 def test_overview_with_fake_pool_and_prices(tmp_path, monkeypatch):

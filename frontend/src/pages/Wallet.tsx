@@ -67,6 +67,14 @@ const COINS: Coin[] = [
     note: ["Kleines Community-Projekt mit wenig Handel. Wallets nur von cheetahcoin.org oder github.com/ShorelineCrypto laden.", "Small community project with little trading. Only download wallets from cheetahcoin.org or github.com/ShorelineCrypto."],
   },
   {
+    app: "ppc-solo-emark", symbol: "DEM", name: "Deutsche eMark",
+    links: [
+      { label: ["eMark-Wallet (GitHub-Releases)", "eMark wallet (GitHub releases)"], url: "https://github.com/emarkproject/DEM/releases", kind: "desktop" },
+      { label: ["eMark-Quellcode (GitHub)", "eMark source (GitHub)"], url: "https://github.com/emarkproject/eMark", kind: "list" },
+    ],
+    note: ["Alter Hobby-Coin (2013) mit wenig Handel. Wallets nur von github.com/emarkproject laden.", "Old hobby coin (2013) with little trading. Only download wallets from github.com/emarkproject."],
+  },
+  {
     app: "ppc-solo-bch2", symbol: "BCH2", name: "Bitcoin Cash II",
     links: [
       { label: ["Wallet-Downloads", "Wallet downloads"], url: "https://bch2.org/download", kind: "list" },
