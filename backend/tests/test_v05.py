@@ -133,3 +133,37 @@ def test_auto_update(tmp_path, monkeypatch):
     assert U.auto_once(day) is None                                       # nur nachts
     assert U.auto_once(night) == "9.9.9" and started == [("os-update", "os")]
     assert U.auto_once(night + 600) is None                               # nur einmal pro Nacht
+
+
+def test_boot_keeps_stopped_apps_off_and_breaks_loops(tmp_path, monkeypatch):
+    monkeypatch.setenv("COINNODEOS_ROOT", str(tmp_path / "root"))
+    monkeypatch.setattr(storage, "mount_known", lambda log=print: None)
+    monkeypatch.setattr(boot.time, "sleep", lambda s: None)
+    monkeypatch.setattr(boot, "LOOP_WAIT", 0)
+    calls = []
+    monkeypatch.setattr(run, "RUNNER", lambda cmd, **kw: calls.append(cmd) or run.Result(0, "", ""))
+    for a, auto in (("node", True), ("pause", False)):
+        apps.app_path(a).mkdir(parents=True)
+        (apps.app_path(a) / apps.COMPOSE_FILE).write_text("services: {}\n")
+        config.update(lambda d, a=a, auto=auto: d["installed"].__setitem__(a, {"data_dir": str(tmp_path / a), "autostart": auto}))
+    # Docker hat die gestoppte App von selbst gestartet, die andere steckt in einer Neustart-Schleife
+    monkeypatch.setattr(apps, "status", lambda a: "running" if a == "pause" else "restarting")
+    boot.start_all(log=lambda *_: None)
+    def name(c):
+        return c[c.index("--project-name") + 1]
+    assert [name(c) for c in calls if "up" in c] == ["node"]                       # gestoppte App wird nicht gestartet
+    assert "pause" in [name(c) for c in calls if "stop" in c]                      # … und angehalten, falls sie lief
+    assert "node" in [name(c) for c in calls if "stop" in c]                       # Schleife wird beendet statt endlos
+
+
+def test_stop_remembers_even_if_compose_fails(tmp_path, monkeypatch):
+    monkeypatch.setenv("COINNODEOS_ROOT", str(tmp_path / "root"))
+    apps.app_path("x").mkdir(parents=True)
+    (apps.app_path("x") / apps.COMPOSE_FILE).write_text("services: {}\n")
+    config.update(lambda d: d["installed"].__setitem__("x", {"data_dir": str(tmp_path / "x"), "autostart": True}))
+    monkeypatch.setattr(run, "RUNNER", lambda cmd, **kw: run.Result(1, "", "Zeitüberschreitung"))
+    try:
+        apps.stop("x", log=lambda *_: None)
+    except Exception:
+        pass
+    assert config.load()["installed"]["x"]["autostart"] is False

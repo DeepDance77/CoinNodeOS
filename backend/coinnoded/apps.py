@@ -206,8 +206,10 @@ STOP_SECONDS = 300
 
 def stop(app_id: str, log=print) -> None:
     _require(app_id)
-    _compose(app_id, "stop", "-t", str(STOP_SECONDS), timeout=STOP_SECONDS + 300, log=log)
+    # Zuerst merken, dass die App aus bleiben soll. Hakt das Stoppen (Zeitüberschreitung, Fehler), startet sie
+    # beim nächsten Hochfahren trotzdem nicht wieder.
     set_autostart(app_id, False)
+    _compose(app_id, "stop", "-t", str(STOP_SECONDS), timeout=STOP_SECONDS + 300, log=log)
 
 
 def restart(app_id: str, log=print) -> None:

@@ -32,7 +32,12 @@ def report() -> str:
     lines.append("Apps:")
     for a in apps.installed(with_status=True):
         mem = f"{a['mem'] // 1_000_000} MB" if a.get("mem") else "-"
-        lines.append(f"  {a['id']} {a.get('version')} · {a['status']} · RAM {mem} · Ports {a.get('ports')}")
+        auto = "startet beim Hochfahren" if a.get("autostart", True) else "bleibt beim Hochfahren aus"
+        lines.append(f"  {a['id']} {a.get('version')} · {a['status']} · {auto} · RAM {mem} · Ports {a.get('ports')}")
+    r = run(["journalctl", "-u", "coinnodeos-apps", "-b", "-n", "25", "--no-pager", "-o", "cat"], timeout=15)
+    if r.ok and r.out.strip():
+        lines.append("Apps-Dienst beim letzten Hochfahren:")
+        lines.extend("  " + l for l in r.out.strip().splitlines()[-25:])
     lines.append("Stores: " + ", ".join(config.load()["stores"]))
     try:
         lines.append("")

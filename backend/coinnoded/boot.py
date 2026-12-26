@@ -26,9 +26,39 @@ def _migrate() -> None:
             apps.set_autostart(app_id, apps.is_running(app_id))
 
 
+LOOP_WAIT = 90     # Sekunden, nach denen eine App, die immer wieder abstürzt, angehalten wird
+
+
+def _keep_stopped(log) -> None:
+    """Von Hand gestoppte Apps bleiben aus, auch wenn Docker einen ihrer Container von selbst gestartet hat."""
+    for app_id, rec in config.load()["installed"].items():
+        if rec.get("autostart", True) or not (apps.app_path(app_id) / apps.COMPOSE_FILE).exists():
+            continue
+        try:
+            if apps.status(app_id) in ("running", "starting", "partial", "restarting"):
+                apps._compose(app_id, "stop", "-t", str(apps.STOP_SECONDS), timeout=apps.STOP_SECONDS + 120, log=log)
+                log(f"{app_id}: war gestoppt und bleibt aus")
+        except Exception as e:  # noqa: BLE001
+            log(f"{app_id}: Anhalten fehlgeschlagen: {e}")
+
+
+def _settle(app_id: str, log, wait: int) -> None:
+    """Steckt eine App nach dem Start in einer Schleife (stürzt ab, startet neu, stürzt ab …), wird sie angehalten,
+    statt endlos weiterzulaufen. Beim nächsten Hochfahren wird sie wieder einmal versucht."""
+    end = time.time() + wait
+    while time.time() < end:
+        if apps.status(app_id) != "restarting":
+            return
+        time.sleep(5)
+    if apps.status(app_id) == "restarting":
+        apps._compose(app_id, "stop", "-t", "60", timeout=300, log=log)
+        log(f"{app_id}: startet nicht sauber (Neustart-Schleife), angehalten. Logs unter Start → Mehr → Logs.")
+
+
 def start_all(log=_log) -> None:
     storage.mount_known(log=log)
     _migrate()
+    _keep_stopped(log)
     wanted = [a for a, r in config.load()["installed"].items() if r.get("autostart", True)]
     end = time.time() + DRIVE_WAIT
     while time.time() < end and any(apps.drive_missing(a) for a in wanted):
@@ -45,6 +75,7 @@ def start_all(log=_log) -> None:
             if apps.status(app_id) in ("restarting", "partial", "stopped"):
                 log(f"{app_id}: starte neu")
                 apps._compose(app_id, "restart", timeout=900, log=log)
+                _settle(app_id, log, LOOP_WAIT)
             log(f"{app_id}: gestartet")
         except Exception as e:  # eine App darf die anderen nicht aufhalten
             log(f"{app_id}: Start fehlgeschlagen: {e}")

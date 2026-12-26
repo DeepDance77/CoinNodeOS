@@ -2,6 +2,8 @@ CoinNodeOS (Beta)
 
 **Neu in 0.4.21**
 - **Gestoppte Apps verschwinden von der Startseite.** Sie stehen im **App Store** oben unter **„Pausierte Apps“**, mit „Starten“ und „Mehr“ (Logs, Autostart, Entfernen). Nach dem Starten erscheinen sie wieder auf der Startseite. Auch in der Liste aller Apps zeigt eine gestoppte App „Starten“ statt „installiert“.
+- **Gestoppte Apps bleiben beim Neustart aus.** „Stoppen“ merkt sich jetzt zuerst, dass die App aus bleiben soll (auch wenn das Stoppen selbst hakt). Beim Hochfahren hält CoinNodeOS gestoppte Apps an, falls Docker einen ihrer Container von selbst gestartet hat. Steckt eine App nach dem Start in einer Neustart-Schleife, wird sie nach 90 Sekunden angehalten, statt endlos weiterzulaufen.
+- Die Diagnose zeigt je App, ob sie beim Hochfahren startet, und das Protokoll des Apps-Dienstes vom letzten Hochfahren.
 
 **Neu in 0.4.20**
 - 🎆 **Silvester-Feuerwerk:** Am 31.12. und 01.01. steigen in CoinNodeOS kleine Raketen auf und explodieren, mit „Guten Rutsch!“ bzw. „Frohes neues Jahr!“. Ab dem 02.01. verschwindet es von selbst, ohne Update. Mit „Feuerwerk aus“ lässt es sich ausschalten. Es verdeckt keine Knöpfe, pausiert im Hintergrund und braucht kaum Leistung.
