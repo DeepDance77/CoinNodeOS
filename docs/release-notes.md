@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.20**
+- 🎆 **Silvester-Feuerwerk:** Am 31.12. und 01.01. steigen in CoinNodeOS kleine Raketen auf und explodieren, mit „Guten Rutsch!“ bzw. „Frohes neues Jahr!“. Ab dem 02.01. verschwindet es von selbst, ohne Update. Mit „Feuerwerk aus“ lässt es sich ausschalten. Es verdeckt keine Knöpfe, pausiert im Hintergrund und braucht kaum Leistung.
+
 **Neu in 0.4.19**
 - Vorbereitet für die neue Node **Deutsche eMark (DEM)** (App `ppc-solo-emark`, Dashboard-Port 8793): erscheint im Reiter Difficulty (Difficulty, Belohnung, Preis über CoinGecko, Stromkosten), beim Hinweis „Neuer Block gefunden!“ und im Reiter Wallet (eMark-Wallet und Quellcode auf github.com/emarkproject). Sichtbar, sobald die App im Store ist und installiert wird.
 

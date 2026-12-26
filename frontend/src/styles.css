@@ -252,3 +252,6 @@ details summary { cursor: pointer; color: #c3c8e6; font-weight: 600; min-height:
 .auto-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: #8b6dff; }
 .legal { margin-top: 14px; line-height: 1.45; }
 .warn-line { color: #ffc46b; margin: 2px 0 4px; }
+.fireworks { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 90; }
+.fireworks-chip { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 91; display: flex; gap: 10px; align-items: center;
+  background: rgba(20, 18, 48, 0.85); border: 1px solid var(--border); border-radius: 999px; padding: 6px 8px 6px 14px; backdrop-filter: blur(6px); }

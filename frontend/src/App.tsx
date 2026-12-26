@@ -4,6 +4,7 @@ import { LangProvider, LangSwitch, T } from "./i18n";
 import { JobsProvider } from "./jobs";
 import { UpdateDone } from "./updateDone";
 import { NewBlockBanner } from "./newBlock";
+import { Fireworks } from "./fireworks";
 import { KioskHeartbeat, KioskLinks } from "./kiosk";
 import { Login } from "./pages/Login";
 import { Network } from "./pages/Network";
@@ -112,6 +113,7 @@ function Shell() {
       </header>
       <main className="main">
         <NewBlockBanner />
+        <Fireworks />
         {page !== "updates" && upd && <UpdateBanner upd={upd} />}
         {page === "start" && <Start />}
         {page === "difficulty" && <Difficulty />}
