@@ -85,12 +85,14 @@ export function Start() {
             : running === apps.length
               ? T("Alles läuft.", "Everything is running.")
               : T("Alles in Ordnung.", "All good.");
+  // Gestoppte Apps erscheinen nur im App Store unter „Pausierte Apps“, außer gerade läuft ein Auftrag für sie.
+  const shown = (apps ?? []).filter((a) => a.status !== "stopped" || busy(a.id));
   const subline = !apps || apps.length === 0
     ? ""
     : problems.length > 0
       ? problems.map((a) => `${a.name}: ${T(...(PROBLEM_TEXT[a.status] ?? ["Problem", "problem"]))}`).join(" · ")
       : paused > 0
-        ? T(`${running} von ${apps.length} Apps laufen · ${paused} pausiert`, `${running} of ${apps.length} apps running · ${paused} paused`)
+        ? T(`${running} von ${apps.length} Apps laufen · ${paused} pausiert (im App Store)`, `${running} of ${apps.length} apps running · ${paused} paused (in the App Store)`)
         : "";
   const host = location.hostname;
 
@@ -138,8 +140,14 @@ export function Start() {
             <a className="btn primary" href="#/store">{T("Zum App Store", "Go to the App Store")}</a>
           </div>
         )}
+        {apps && apps.length > 0 && shown.length === 0 && (
+          <div className="empty">
+            <p>{T("Alle Apps sind pausiert. Starten kannst du sie im App Store unter „Pausierte Apps“.", "All apps are paused. You can start them in the App Store under \"Paused apps\".")}</p>
+            <a className="btn primary" href="#/store">{T("Zum App Store", "Go to the App Store")}</a>
+          </div>
+        )}
         <div className="apps">
-          {apps?.map((a) => {
+          {shown.map((a) => {
             const job = busy(a.id);
             return (
               <div key={a.id} className="app">
@@ -250,7 +258,7 @@ function MinerList({ miners }: { miners: FleetMiner[] }) {
   );
 }
 
-function AppMore({ app, onClose }: { app: InstalledApp; onClose: () => void }) {
+export function AppMore({ app, onClose }: { app: InstalledApp; onClose: () => void }) {
   const { run, busy } = useJobs();
   const [logs, setLogs] = useState<string | null>(null);
   const [ask, setAsk] = useState(false);

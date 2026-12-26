@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.21**
+- **Gestoppte Apps verschwinden von der Startseite.** Sie stehen im **App Store** oben unter **„Pausierte Apps“**, mit „Starten“ und „Mehr“ (Logs, Autostart, Entfernen). Nach dem Starten erscheinen sie wieder auf der Startseite. Auch in der Liste aller Apps zeigt eine gestoppte App „Starten“ statt „installiert“.
+
 **Neu in 0.4.20**
 - 🎆 **Silvester-Feuerwerk:** Am 31.12. und 01.01. steigen in CoinNodeOS kleine Raketen auf und explodieren, mit „Guten Rutsch!“ bzw. „Frohes neues Jahr!“. Ab dem 02.01. verschwindet es von selbst, ohne Update. Mit „Feuerwerk aus“ lässt es sich ausschalten. Es verdeckt keine Knöpfe, pausiert im Hintergrund und braucht kaum Leistung.
 

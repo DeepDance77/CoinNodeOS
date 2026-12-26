@@ -1,9 +1,10 @@
 import { askThen } from "../ask";
 import { FormEvent, useEffect, useState } from "react";
-import { CatalogApp, del, get, Store as StoreT } from "../api";
+import { CatalogApp, del, get, InstalledApp, Store as StoreT } from "../api";
 import { useJobs } from "../jobs";
 import { T } from "../i18n";
-import { AppIcon } from "./parts";
+import { AppIcon, StatusLabel } from "./parts";
+import { AppMore } from "./Start";
 
 export function Store() {
   const { run, busy, tick } = useJobs();
@@ -11,12 +12,21 @@ export function Store() {
   const [apps, setApps] = useState<CatalogApp[] | null>(null);
   const [url, setUrl] = useState("");
   const [detail, setDetail] = useState<string | null>(null);
+  const [installed, setInstalled] = useState<InstalledApp[]>([]);
+  const [more, setMore] = useState<string | null>(null);
 
   const load = () => {
     get<StoreT[]>("/api/stores").then(setStores).catch(() => {});
     get<CatalogApp[]>("/api/catalog").then(setApps).catch(() => {});
+    get<InstalledApp[]>("/api/apps").then(setInstalled).catch(() => {});
   };
   useEffect(load, [tick]);
+  useEffect(() => {
+    const t = window.setInterval(() => get<InstalledApp[]>("/api/apps").then(setInstalled).catch(() => {}), 10_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const paused = installed.filter((a) => a.status === "stopped" || (busy(a.id) && a.status !== "running"));
+  const statusOf = (id: string) => installed.find((x) => x.id === id)?.status;
 
   const storeJob = busy("stores");
   const notLoaded = stores?.some((s) => !s.loaded);
@@ -44,6 +54,37 @@ export function Store() {
         </div>
       )}
 
+      {paused.length > 0 && (
+        <section className="stack-sm">
+          <h2>{T("Pausierte Apps", "Paused apps")}</h2>
+          <p className="muted small">{T("Installiert, aber gestoppt. Nach dem Starten erscheinen sie wieder auf der Startseite.", "Installed but stopped. Once started, they show up on the start page again.")}</p>
+          <div className="apps">
+            {paused.map((a) => {
+              const job = busy(a.id);
+              return (
+                <div key={a.id} className="app">
+                  <div className="app-top">
+                    <AppIcon src={a.has_icon ? `/api/icons/app/${a.id}` : null} name={a.name} />
+                    <div className="app-name">
+                      <b>{a.name}</b>
+                      <span className="muted">Version {a.version}</span>
+                    </div>
+                  </div>
+                  <div className="app-meta">{job ? <span className="status starting">● {T("startet …", "starting …")}</span> : <StatusLabel status={a.status} />}</div>
+                  <div className="app-actions">
+                    <button type="button" className="btn small primary" disabled={!!job} onClick={() => run(`/api/apps/${a.id}/start`)}>{T("Starten", "Start")}</button>
+                    <button type="button" className="btn small" onClick={() => setMore(more === a.id ? null : a.id)} aria-expanded={more === a.id}>{T("Mehr", "More")}</button>
+                  </div>
+                  {job && job.log.length > 0 && <pre className="log">{job.log.slice(-4).join("\n")}</pre>}
+                  {more === a.id && <AppMore app={a} onClose={() => setMore(null)} />}
+                </div>
+              );
+            })}
+          </div>
+          <h2>{T("Alle Apps", "All apps")}</h2>
+        </section>
+      )}
+
       <section className="apps store">
         {apps?.map((a) => {
           const job = busy(a.id);
@@ -64,6 +105,8 @@ export function Store() {
               <div className="app-actions">
                 {job ? (
                   <span className="status starting">● {job.kind === "install" ? T("installiert …", "installing …") : T("arbeitet …", "working …")}</span>
+                ) : a.installed && !update && statusOf(a.id) === "stopped" ? (
+                  <button type="button" className="btn small primary" onClick={() => run(`/api/apps/${a.id}/start`)}>{T("Starten", "Start")}</button>
                 ) : a.installed && !update ? (
                   <span className="status ok">● {T("installiert", "installed")}</span>
                 ) : (
