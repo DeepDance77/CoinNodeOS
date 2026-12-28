@@ -1,5 +1,9 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.22**
+- **CPU-Kachel auf der Startseite:** Antippen wechselt zwischen Auslastung in % und Stromverbrauch in Watt, die Wahl bleibt gespeichert. Gemessen wird die ganze CPU: am PC über den Energiezähler des Prozessors (Intel/AMD), am Raspberry Pi 5 über seinen Strommesser (dort auch der Verbrauch des ganzen Boards). Die Werte pro Kern sind nach Auslastung aufgeteilt, also geschätzt. Geräte ohne Messung zeigen weiter nur Prozent.
+- Releases erscheinen auf GitHub jetzt als normale Version, nicht mehr als Beta (Pre-release).
+
 **Neu in 0.4.21**
 - **Gestoppte Apps verschwinden von der Startseite.** Sie stehen im **App Store** oben unter **„Pausierte Apps“**, mit „Starten“ und „Mehr“ (Logs, Autostart, Entfernen). Nach dem Starten erscheinen sie wieder auf der Startseite. Auch in der Liste aller Apps zeigt eine gestoppte App „Starten“ statt „installiert“.
 - **Gestoppte Apps bleiben beim Neustart aus.** „Stoppen“ merkt sich jetzt zuerst, dass die App aus bleiben soll (auch wenn das Stoppen selbst hakt). Beim Hochfahren hält CoinNodeOS gestoppte Apps an, falls Docker einen ihrer Container von selbst gestartet hat. Steckt eine App nach dem Start in einer Neustart-Schleife, wird sie nach 90 Sekunden angehalten, statt endlos weiterzulaufen.

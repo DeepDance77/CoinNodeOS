@@ -1,6 +1,6 @@
 import { isKiosk, openInKiosk } from "../kiosk";
 import { ask as askDialog } from "../ask";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Fleet, FleetMiner, fmtAgo, fmtBytes, fmtDiff, fmtHash, fmtUptime, get, InstalledApp, SystemInfo, Tailscale } from "../api";
 import { locale, T } from "../i18n";
 import { useJobs } from "../jobs";
@@ -26,16 +26,43 @@ function usePoll<T>(path: string, ms: number, dep: unknown = 0): T | null {
   return data;
 }
 
-type Tile = { label: string; value: string; unit?: string; pct: number | null; color: string; hint: string; warn?: boolean };
+type Tile = { label: string; value: string; unit?: string; pct: number | null; color: string; hint: string; warn?: boolean; toggle?: boolean };
 
-function tiles(s: SystemInfo): Tile[] {
+// CPU-Kachel: Antippen wechselt zwischen Auslastung (%) und Stromverbrauch (W). Die Wahl bleibt im Browser gespeichert.
+const CPU_MODE_KEY = "cnos-cpu-mode";
+function cpuMode(): "pct" | "watt" {
+  try {
+    return localStorage.getItem(CPU_MODE_KEY) === "watt" ? "watt" : "pct";
+  } catch {
+    return "pct";
+  }
+}
+const w1 = (v: number) => v.toLocaleString(locale(), { maximumFractionDigits: 1 });
+
+function cpuTile(s: SystemInfo, mode: "pct" | "watt"): Tile {
+  const hasPower = s.cpu.power_w != null;
+  if (mode === "watt" && hasPower) {
+    const cw = s.cpu.cores_w ?? [];
+    const board = s.cpu.board_w != null ? ` · ${T("Board gesamt", "Board total")} ${w1(s.cpu.board_w)} W` : "";
+    return {
+      label: T("CPU · Strom", "CPU · Power"), value: w1(s.cpu.power_w!), unit: "W", pct: s.cpu.total, color: "#f59e0b", toggle: true,
+      hint: (cw.length ? `${T("Kerne (geschätzt)", "Cores (estimated)")}: ${cw.map(w1).join(" · ")} W` : "") + board + ` · ${T("tippen für %", "tap for %")}`,
+    };
+  }
+  return {
+    label: "CPU", value: s.cpu.total == null ? "–" : String(Math.round(s.cpu.total)), unit: "%", pct: s.cpu.total, color: "#60a5fa", toggle: hasPower,
+    hint: (s.cpu.cores.length ? `${T("Kerne", "Cores")}: ${s.cpu.cores.map((c) => Math.round(c)).join(" · ")} %` : `${s.cpu.count} ${T("Kerne", "cores")}`) + (hasPower ? ` · ${T("tippen für Watt", "tap for watts")}` : ""),
+  };
+}
+
+function tiles(s: SystemInfo, mode: "pct" | "watt" = "pct"): Tile[] {
   const memPct = s.memory.total ? (100 * s.memory.used) / s.memory.total : null;
   const data = s.disks[s.disks.length - 1];
   const temp = s.temperature_c;
   const th = s.throttled;
   const [mv, mu] = fmtBytes(s.memory.used).split(" ");
   const out: Tile[] = [
-    { label: "CPU", value: s.cpu.total == null ? "–" : String(Math.round(s.cpu.total)), unit: "%", pct: s.cpu.total, color: "#60a5fa", hint: s.cpu.cores.length ? `${T("Kerne", "Cores")}: ${s.cpu.cores.map((c) => Math.round(c)).join(" · ")} %` : `${s.cpu.count} ${T("Kerne", "cores")}` },
+    cpuTile(s, mode),
     { label: "RAM", value: mv, unit: `${mu} / ${fmtBytes(s.memory.total)}`, pct: memPct, color: "#a78bfa", hint: `${fmtBytes(s.memory.available)} ${T("frei", "free")}`, warn: memPct != null && memPct > 90 },
     { label: T("Temperatur", "Temperature"), value: temp == null ? "–" : temp.toLocaleString(locale(), { maximumFractionDigits: 0 }), unit: "°C", pct: temp, color: temp != null && temp >= 75 ? "#f87171" : "#fbbf24", hint: s.fan_percent == null ? T("Lüfter: keine Angabe", "Fan: not reported") : `${T("Lüfter", "Fan")} ${s.fan_percent} %`, warn: temp != null && temp >= 80 },
   ];
@@ -59,6 +86,16 @@ export function Start() {
   const apps = usePoll<InstalledApp[]>("/api/apps", 15000, tick);
   const ts = usePoll<Tailscale>("/api/tailscale", 60000);
   const [open, setOpen] = useState<string | null>(null);
+  const [mode, setMode] = useState<"pct" | "watt">(cpuMode);
+  const switchMode = () => {
+    const next = mode === "pct" ? "watt" : "pct";
+    setMode(next);
+    try {
+      localStorage.setItem(CPU_MODE_KEY, next);
+    } catch {
+      /* egal */
+    }
+  };
 
   // Überschrift: Gestoppte Apps sind kein Fehler. „Braucht Aufmerksamkeit“ nur bei echten Problemen.
   const PROBLEM = ["partial", "restarting", "drive_missing", "unknown"];
@@ -119,8 +156,17 @@ export function Start() {
       {fleet && fleet.miners.length > 0 && <MinerList miners={fleet.miners} />}
 
       <section className="tiles" aria-label={T("Auslastung", "Load")}>
-        {sys ? tiles(sys).map((t) => (
-          <div key={t.label} className={`tile ${t.warn ? "warn" : ""}`}>
+        {sys ? tiles(sys, mode).map((t) => (
+          <div
+            key={t.label}
+            className={`tile ${t.warn ? "warn" : ""} ${t.toggle ? "tile-toggle" : ""}`}
+            {...(t.toggle ? {
+              role: "button", tabIndex: 0,
+              title: T("Zwischen Prozent und Watt wechseln", "Switch between percent and watts"),
+              onClick: switchMode,
+              onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && switchMode(),
+            } : {})}
+          >
             <div className="tile-head"><span>{t.label}</span></div>
             <div className="tile-value">{t.value}{t.unit && <small>{t.unit}</small>}</div>
             <div className="bar">{t.pct != null && <div style={{ width: `${Math.min(100, Math.max(0, t.pct))}%`, background: t.color }} />}</div>

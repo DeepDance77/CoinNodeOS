@@ -6,6 +6,7 @@ Ein Hintergrund-Thread misst CPU und Netzwerk alle 2 Sekunden, damit eine Abfrag
 from __future__ import annotations
 
 import json
+import re
 import os
 import socket
 import threading
@@ -87,11 +88,32 @@ def parse_throttled(text: str) -> dict:
     return {"raw": hex(val), "now": bool(val & 0xF), "flags": [t for b, t in THROTTLE_BITS.items() if val & (1 << b)]}
 
 
+RAPL = Path("/sys/class/powercap/intel-rapl:0/energy_uj")       # PC (Intel und AMD): Energiezähler des CPU-Pakets
+RAPL_MAX = Path("/sys/class/powercap/intel-rapl:0/max_energy_range_uj")
+PMIC_RE = re.compile(r"^\s*([A-Z0-9_]+)_([AV])\s+\w+\(\d+\)=([\d.]+)[AV]\s*$")
+
+
+def parse_pmic(text: str) -> dict:
+    """`vcgencmd pmic_read_adc` (Raspberry Pi 5): Strom und Spannung je Leitung → Watt der CPU-Kerne (VDD_CORE) und gesamt."""
+    amps: dict[str, float] = {}
+    volts: dict[str, float] = {}
+    for line in text.splitlines():
+        m = PMIC_RE.match(line)
+        if m:
+            (amps if m.group(2) == "A" else volts)[m.group(1)] = float(m.group(3))
+    watts = {k: amps[k] * volts[k] for k in amps if k in volts}
+    if not watts:
+        return {}
+    return {"cpu_w": round(watts.get("VDD_CORE", 0.0), 2) if "VDD_CORE" in watts else None, "board_w": round(sum(watts.values()), 2)}
+
+
 class Sampler:
     def __init__(self, interval: float = 2.0):
         self.interval = interval
         self.cpu: dict[str, float] = {}
         self.net = {"rx_bps": 0.0, "tx_bps": 0.0}
+        self.power: dict = {}
+        self._prev_rapl = None
         self._prev_cpu = None
         self._prev_net = None
         self._prev_t = None
@@ -120,7 +142,30 @@ class Sampler:
                 if dt > 0:
                     self.net = {"rx_bps": max(0.0, (rx - self._prev_net[0]) / dt), "tx_bps": max(0.0, (tx - self._prev_net[1]) / dt)}
             self._prev_net = (rx, tx)
+        self._sample_power(now)
         self._prev_t = now
+
+    def _sample_power(self, now: float) -> None:
+        """Stromverbrauch der CPU. PC: aus dem RAPL-Energiezähler, Pi 5: aus dem Strommesser (PMIC). Sonst nichts."""
+        uj = _read(RAPL)
+        if uj:
+            e = int(uj)
+            if self._prev_rapl:
+                pe, pt = self._prev_rapl
+                dt = now - pt
+                de = e - pe
+                if de < 0:                       # Zähler übergelaufen
+                    de += int(_read(RAPL_MAX) or 0)
+                if dt > 0 and de >= 0:
+                    self.power = {"cpu_w": round(de / 1e6 / dt, 1), "source": "rapl"}
+            self._prev_rapl = (e, now)
+            return
+        if is_raspberry_pi():
+            r = run(["vcgencmd", "pmic_read_adc"], timeout=5)
+            if r.ok:
+                p = parse_pmic(r.out)
+                if p.get("cpu_w") is not None:
+                    self.power = {**p, "source": "pmic"}
 
     def start(self) -> None:
         if self._thread:
@@ -219,6 +264,16 @@ def ip_addresses() -> list[str]:
     return [a for a in out if a]
 
 
+def power_split(power: dict, cores: list[float]) -> dict:
+    """Gemessen wird die ganze CPU. Auf die Kerne verteilt wird nach ihrer Auslastung, das ist eine Schätzung."""
+    w = power.get("cpu_w")
+    if w is None:
+        return {"power_w": None, "cores_w": [], "board_w": None}
+    total = sum(cores)
+    cores_w = [round(w * c / total, 2) if total > 0 else round(w / len(cores), 2) for c in cores] if cores else []
+    return {"power_w": w, "cores_w": cores_w, "board_w": power.get("board_w")}
+
+
 def snapshot() -> dict:
     mem = parse_meminfo(_read(PROC / "meminfo") or "")
     up = _read(PROC / "uptime")
@@ -235,7 +290,7 @@ def snapshot() -> dict:
         "model": model(),
         "uptime_s": int(float(up.split()[0])) if up else None,
         "load": [float(x) for x in load.split()[:3]] if load else None,
-        "cpu": {"total": cpu.get("cpu"), "cores": cores, "count": os.cpu_count()},
+        "cpu": {"total": cpu.get("cpu"), "cores": cores, "count": os.cpu_count(), **power_split(SAMPLER.power, cores)},
         "memory": mem,
         "temperature_c": temperature(),
         "fan_percent": fan_percent(),

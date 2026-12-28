@@ -167,3 +167,14 @@ def test_stop_remembers_even_if_compose_fails(tmp_path, monkeypatch):
     except Exception:
         pass
     assert config.load()["installed"]["x"]["autostart"] is False
+
+
+def test_cpu_power():
+    from coinnoded import system
+    t = "  VDD_CORE_A current(7)=2.50000000A\n  VDD_CORE_V volt(15)=0.80000000V\n  3V3_SYS_A current(1)=0.10000000A\n  3V3_SYS_V volt(9)=3.30000000V\n  EXT5V_V volt(24)=5.10000000V\n"
+    p = system.parse_pmic(t)
+    assert p["cpu_w"] == 2.0 and p["board_w"] == 2.33
+    s = system.power_split({"cpu_w": 4.0}, [10.0, 30.0, 0.0, 0.0])
+    assert s["power_w"] == 4.0 and s["cores_w"] == [1.0, 3.0, 0.0, 0.0]
+    assert system.power_split({}, [5.0])["power_w"] is None
+    assert system.power_split({"cpu_w": 2.0}, [0.0, 0.0])["cores_w"] == [1.0, 1.0]

@@ -40,7 +40,7 @@ export type SystemInfo = {
   model: string;
   version: string;
   uptime_s: number | null;
-  cpu: { total: number | null; cores: number[]; count: number };
+  cpu: { total: number | null; cores: number[]; count: number; power_w?: number | null; cores_w?: number[]; board_w?: number | null };
   memory: { total: number; used: number; available: number };
   temperature_c: number | null;
   fan_percent: number | null;
