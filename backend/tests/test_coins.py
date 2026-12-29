@@ -25,6 +25,9 @@ def test_parse_node_variants():
     dem = coins.COINS["ppc-solo-emark"]                  # eMark: 1 DEM = 1.000.000 Einheiten (wie Peercoin)
     r = coins.parse_node({"state": "synced", "difficulty_pow": 5.0, "pow_reward_units": 2_500_000}, dem)
     assert r["reward"] == 2.5 and dem["gecko"] == "deutsche-emark"
+    bsv = coins.COINS["ppc-solo-bitcoinsv"]              # BSV-Pool nennt seine Felder „…_bch“: Einheiten zählen
+    r = coins.parse_node({"state": "synced", "difficulty_pow": 5.0, "next_reward_bch": "999", "next_reward_units": 312_500_000}, bsv)
+    assert r["reward"] == 3.125 and bsv["gecko"] == "bitcoin-cash-sv"
 
 
 def test_overview_with_fake_pool_and_prices(tmp_path, monkeypatch):

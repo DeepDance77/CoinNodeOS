@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.23**
+- Vorbereitet für die neue Node **Bitcoin SV (BSV)** (App `ppc-solo-bitcoinsv`, Dashboard-Port 8794): erscheint im Reiter Difficulty (Difficulty, Belohnung, Preis über CoinGecko, Stromkosten), beim Hinweis „Neuer Block gefunden!“ und im Reiter Wallet (ElectrumSV, mit Hinweis, dass BSV-Adressen wie Bitcoin-Adressen aussehen). Sichtbar, sobald die App installiert ist.
+
 **Neu in 0.4.22**
 - **CPU-Kachel auf der Startseite:** Antippen wechselt zwischen Auslastung in % und Stromverbrauch in Watt, die Wahl bleibt gespeichert. Gemessen wird die ganze CPU: am PC über den Energiezähler des Prozessors (Intel/AMD), am Raspberry Pi 5 über seinen Strommesser (dort auch der Verbrauch des ganzen Boards). Die Werte pro Kern sind nach Auslastung aufgeteilt, also geschätzt. Geräte ohne Messung zeigen weiter nur Prozent.
 - Releases erscheinen auf GitHub jetzt als normale Version, nicht mehr als Beta (Pre-release).

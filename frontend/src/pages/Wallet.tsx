@@ -75,6 +75,14 @@ const COINS: Coin[] = [
     note: ["Alter Hobby-Coin (2013) mit wenig Handel. Wallets nur von github.com/emarkproject laden.", "Old hobby coin (2013) with little trading. Only download wallets from github.com/emarkproject."],
   },
   {
+    app: "ppc-solo-bitcoinsv", symbol: "BSV", name: "Bitcoin SV",
+    links: [
+      { label: ["ElectrumSV (Desktop-Wallet)", "ElectrumSV (desktop wallet)"], url: "https://electrumsv.io", kind: "desktop" },
+      { label: ["Wallets laut BSV Association", "Wallets per BSV Association"], url: "https://www.bsvblockchain.org/features/electrum-sv", kind: "list" },
+    ],
+    note: ["Achtung: BSV-Adressen beginnen mit 1… und sehen aus wie Bitcoin-Adressen. Nimm eine Adresse aus einer BSV-Wallet und lade ElectrumSV nur von electrumsv.io.", "Careful: BSV addresses start with 1… and look like Bitcoin addresses. Use an address from a BSV wallet and only download ElectrumSV from electrumsv.io."],
+  },
+  {
     app: "ppc-solo-bch2", symbol: "BCH2", name: "Bitcoin Cash II",
     links: [
       { label: ["Wallet-Downloads", "Wallet downloads"], url: "https://bch2.org/download", kind: "list" },
