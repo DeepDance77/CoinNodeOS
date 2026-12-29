@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.24**
+- **Flotten-Hashrate:** Pausierte Apps erscheinen dort nicht mehr. Bisher blieb eine App, die einmal Daten geliefert hatte, in der Liste, auch nachdem sie gestoppt wurde. Ihre Miner zählen auch nicht mehr mit.
+
 **Neu in 0.4.23**
 - Vorbereitet für die neue Node **Bitcoin SV (BSV)** (App `ppc-solo-bitcoinsv`, Dashboard-Port 8794): erscheint im Reiter Difficulty (Difficulty, Belohnung, Preis über CoinGecko, Stromkosten), beim Hinweis „Neuer Block gefunden!“ und im Reiter Wallet (ElectrumSV, mit Hinweis, dass BSV-Adressen wie Bitcoin-Adressen aussehen). Sichtbar, sobald die App installiert ist.
 

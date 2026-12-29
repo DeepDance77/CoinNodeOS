@@ -246,7 +246,12 @@ def fleet(force: bool = False) -> dict:
     with _lock:
         if not force and _cache["data"] is not None and time.time() - _cache["t"] < CACHE_SECONDS:
             return _cache["data"]
-    installed = [{"id": k, **v} for k, v in config.load()["installed"].items()]
+    # Pausierte Apps (von Hand gestoppt, bleiben beim Hochfahren aus) gehören nicht in die Flotte, auch wenn sie
+    # früher einmal Daten geliefert haben oder ihr Container noch nicht ganz heruntergefahren ist.
+    recs = config.load()["installed"]
+    paused = {k for k, v in recs.items() if not v.get("autostart", True)}
+    _known_pools.difference_update(paused)
+    installed = [{"id": k, **v} for k, v in recs.items() if k not in paused]
     with ThreadPoolExecutor(max_workers=8) as ex:
         pools = list(ex.map(_pool, installed))
         miners = [m for p in pools for m in p["miners"]]

@@ -67,6 +67,10 @@ def test_fleet_combines_pool_and_device(root, server, monkeypatch):
     config.update(lambda d: d["installed"]["ppc-solo-pool"].__setitem__("port", 1))
     f = miners.fleet(force=True)
     assert f["pools"][0]["reachable"] is False and f["hashrate"] is None
+    # Pausiert (von Hand gestoppt): verschwindet ganz aus der Flotte
+    config.update(lambda d: d["installed"]["ppc-solo-pool"].__setitem__("autostart", False))
+    f = miners.fleet(force=True)
+    assert f["pools"] == [] and f["miners"] == []
 
 
 def test_language_switch(root):
