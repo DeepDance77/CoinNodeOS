@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.25**
+- **CPU-Temperatur am PC:** CoinNodeOS liest jetzt den Sensor im Prozessor (AMD und Intel). Bisher fehlte die Anzeige auf PCs, deren Mainboard dem System keine eigene Temperatur meldet, z. B. mit Ryzen 3 3200G.
+
 **Neu in 0.4.24**
 - **Flotten-Hashrate:** Pausierte Apps erscheinen dort nicht mehr. Bisher blieb eine App, die einmal Daten geliefert hatte, in der Liste, auch nachdem sie gestoppt wurde. Ihre Miner zählen auch nicht mehr mit.
 

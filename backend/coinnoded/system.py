@@ -186,14 +186,43 @@ class Sampler:
 SAMPLER = Sampler()
 
 
+CPU_SENSORS = ("k10temp", "zenpower", "coretemp")   # Sensor im Prozessor: AMD, AMD (Zusatztreiber), Intel
+CPU_LABELS = ("tdie", "package id 0", "tctl")       # bevorzugte Messwerte, der erste vorhandene gilt
+
+
+def _millidegrees(path: Path) -> float | None:
+    t = (_read(path) or "").strip()
+    return int(t) / 1000 if t.lstrip("-").isdigit() else None
+
+
+def _cpu_sensor() -> float | None:
+    """Temperatur direkt aus dem Prozessor (PC). Viele Desktop-Mainboards melden keine thermal_zone, den Sensor gibt es trotzdem."""
+    for hw in sorted((SYS / "class/hwmon").glob("hwmon*")):
+        if (_read(hw / "name") or "").strip() not in CPU_SENSORS:
+            continue
+        labelled, values = {}, []
+        for f in sorted(hw.glob("temp*_input")):
+            c = _millidegrees(f)
+            if c is None or not 0 < c < 150:
+                continue
+            values.append(c)
+            label = (_read(f.with_name(f.name.replace("_input", "_label"))) or "").strip().lower()
+            labelled[label] = c
+        for name in CPU_LABELS:
+            if name in labelled:
+                return labelled[name]
+        if values:
+            return max(values)
+    return None
+
+
 def temperature() -> float | None:
-    best = None
-    for zone in sorted((SYS / "class/thermal").glob("thermal_zone*")):
-        t = _read(zone / "temp")
-        if t and t.strip().lstrip("-").isdigit():
-            c = int(t) / 1000
-            best = c if best is None else max(best, c)
-    return round(best, 1) if best is not None else None
+    cpu = _cpu_sensor()
+    if cpu is not None:
+        return round(cpu, 1)
+    zones = [_millidegrees(z / "temp") for z in (SYS / "class/thermal").glob("thermal_zone*")]
+    zones = [z for z in zones if z is not None]
+    return round(max(zones), 1) if zones else None
 
 
 def fan_percent() -> int | None:
