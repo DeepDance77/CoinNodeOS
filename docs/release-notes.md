@@ -1,5 +1,8 @@
 CoinNodeOS (Beta)
 
+**Neu in 0.4.26**
+- **App Store → Pausierte Apps:** Jede pausierte App hat jetzt einen eigenen Knopf **„Deinstallieren“**. Danach fragt CoinNodeOS wie gewohnt, ob die Daten (z. B. die Blockchain) behalten oder gelöscht werden sollen.
+
 **Neu in 0.4.25**
 - **CPU-Temperatur am PC:** CoinNodeOS liest jetzt den Sensor im Prozessor (AMD und Intel). Bisher fehlte die Anzeige auf PCs, deren Mainboard dem System keine eigene Temperatur meldet, z. B. mit Ryzen 3 3200G.
 

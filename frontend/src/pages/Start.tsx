@@ -304,10 +304,10 @@ function MinerList({ miners }: { miners: FleetMiner[] }) {
   );
 }
 
-export function AppMore({ app, onClose }: { app: InstalledApp; onClose: () => void }) {
+export function AppMore({ app, onClose, remove = false }: { app: InstalledApp; onClose: () => void; remove?: boolean }) {
   const { run, busy } = useJobs();
   const [logs, setLogs] = useState<string | null>(null);
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useState(remove);
   const job = busy(app.id);
   return (
     <div className="app-more">

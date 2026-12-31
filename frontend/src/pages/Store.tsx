@@ -14,6 +14,7 @@ export function Store() {
   const [detail, setDetail] = useState<string | null>(null);
   const [installed, setInstalled] = useState<InstalledApp[]>([]);
   const [more, setMore] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
 
   const load = () => {
     get<StoreT[]>("/api/stores").then(setStores).catch(() => {});
@@ -73,10 +74,11 @@ export function Store() {
                   <div className="app-meta">{job ? <span className="status starting">● {T("startet …", "starting …")}</span> : <StatusLabel status={a.status} />}</div>
                   <div className="app-actions">
                     <button type="button" className="btn small primary" disabled={!!job} onClick={() => run(`/api/apps/${a.id}/start`)}>{T("Starten", "Start")}</button>
-                    <button type="button" className="btn small" onClick={() => setMore(more === a.id ? null : a.id)} aria-expanded={more === a.id}>{T("Mehr", "More")}</button>
+                    <button type="button" className="btn small" onClick={() => { setRemoving(null); setMore(more === a.id ? null : a.id); }} aria-expanded={more === a.id && removing !== a.id}>{T("Mehr", "More")}</button>
+                    <button type="button" className="btn small danger" disabled={!!job} onClick={() => { setRemoving(a.id); setMore(a.id); }}>{T("Deinstallieren", "Uninstall")}</button>
                   </div>
                   {job && job.log.length > 0 && <pre className="log">{job.log.slice(-4).join("\n")}</pre>}
-                  {more === a.id && <AppMore app={a} onClose={() => setMore(null)} />}
+                  {more === a.id && <AppMore key={`${a.id}-${removing === a.id}`} app={a} remove={removing === a.id} onClose={() => { setMore(null); setRemoving(null); }} />}
                 </div>
               );
             })}
